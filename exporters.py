@@ -2319,12 +2319,17 @@ def create_pdf_report_impl(
     pdf.set_title(f"Plan de Negocios - {inputs.company_name}")
     pdf.add_page()
 
-    pdf.set_font("Helvetica", "B", 22)
-    pdf.cell(0, 12, _pdf_safe_text(inputs.company_name), align="C", new_x="LMARGIN", new_y="NEXT")
-    pdf.set_font("Helvetica", "B", 14)
-    pdf.cell(0, 8, "ANEXO TÉCNICO-FINANCIERO & AUDITORÍA", align="C", new_x="LMARGIN", new_y="NEXT")
-    pdf.set_font("Helvetica", size=10)
-    pdf.multi_cell(0, 6, _pdf_safe_text("Documento de soporte auditado con desglose contable completo. Incluye estados financieros multi-anuales, P&L, liquidación de IVA, balance de situación, nómina y amortización de inversiones."))
+    pdf.set_y(22.0)
+    pdf.set_font("Helvetica", "B", 18)
+    pdf.set_text_color(15, 23, 42)
+    pdf.multi_cell(0, 7.5, _pdf_safe_text(inputs.company_name), align="C")
+    pdf.ln(1)
+    pdf.set_font("Helvetica", "B", 13)
+    pdf.set_text_color(31, 78, 120)
+    pdf.cell(0, 7, "ANEXO TÉCNICO-FINANCIERO & AUDITORÍA", align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(0, 0, 0)
+    pdf.set_font("Helvetica", size=9.5)
+    pdf.multi_cell(0, 5, _pdf_safe_text("Documento de soporte auditado con desglose contable completo. Incluye estados financieros multi-anuales, P&L, liquidación de IVA, balance de situación, nómina y amortización de inversiones."))
     pdf.ln(3)
 
     ordered_sections = [
@@ -2631,6 +2636,10 @@ def create_montecarlo_interpretation_pdf(
 ) -> bytes:
     """Genera el Informe Institucional de Interpretación Ejecutiva de Montecarlo en PDF."""
     import os
+    if mc_result is None or not hasattr(mc_result, "p50_npv"):
+        import finance
+        mc_result = finance.run_monte_carlo_simulation(inputs)
+
     company_name = getattr(inputs, "company_name", "GJVrecycle S.A. - División PLÁSTICOS Y POLÍMEROS")
     clean_comp = company_name.encode('latin-1', 'replace').decode('latin-1')
 
@@ -2662,13 +2671,15 @@ def create_montecarlo_interpretation_pdf(
     page_w = 196.0  # content width (216 - 20)
 
     # 2. INYECCIÓN VISUAL DE CAMPANA DE GAUSS (CENTRADA)
+    pdf.set_y(26.0)
     gauss_img_path = _render_gauss_histogram_image(mc_result)
     if gauss_img_path and os.path.exists(gauss_img_path):
         try:
-            img_w = 175.0
+            img_w = 180.0
             img_x = (216.0 - img_w) / 2.0
-            pdf.image(gauss_img_path, x=img_x, y=pdf.get_y(), w=img_w, h=68.0)
-            pdf.set_y(pdf.get_y() + 71.0)
+            start_y = pdf.get_y()
+            pdf.image(gauss_img_path, x=img_x, y=start_y, w=img_w, h=62.0)
+            pdf.set_y(start_y + 64.0)
             try:
                 os.remove(gauss_img_path)
             except Exception:
