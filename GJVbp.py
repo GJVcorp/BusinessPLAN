@@ -602,12 +602,15 @@ def percentage(value: Any) -> str:
 
 def style_df(df: pd.DataFrame):
     numeric_columns = [column for column in df.columns if pd.api.types.is_numeric_dtype(df[column])]
-    percentage_columns = [column for column in numeric_columns if "%" in column or "TIR" in column or "Margen" in column]
+    percentage_columns = [column for column in numeric_columns if "%" in column or "TIR" in column]
     currency_columns = [column for column in numeric_columns if column not in percentage_columns and column not in {"Año", "Mes", "Personas", "Vida útil (años)", "Año adquisición"}]
     format_rules = {column: "$ {:,.2f}" for column in currency_columns}
     format_rules.update({column: "{:.2%}" for column in percentage_columns})
     format_rules.update({"Año": "{:.0f}", "Mes": "{:.0f}"})
     return df.style.format(cast(Any, format_rules), na_rep="No calculable")
+
+
+
 
 
 def excel_table_download(

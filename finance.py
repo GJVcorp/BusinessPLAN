@@ -611,7 +611,7 @@ def calculate_scenario(
                 "EBITDA": ebitda,
                 "Amortizaciones": depreciation,
                 "EBIT": ebit,
-                "Resultados financieros": -interest,
+                "Resultados financieros": interest,
                 "Beneficio antes de impuestos": profit_before_tax,
                 "Impuestos": income_tax,
                 "Beneficio después de impuestos": net_income,
