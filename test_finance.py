@@ -1,10 +1,18 @@
 import math
 import unittest
+from unittest import mock
 from dataclasses import replace
 
 import numpy_financial as npf
 
-from exporters import create_excel_report, create_onepager_report, create_pdf_report, create_table_excel
+import ai_auditor
+from exporters import (
+    create_excel_report,
+    create_montecarlo_interpretation_pdf,
+    create_onepager_report,
+    create_pdf_report,
+    create_table_excel,
+)
 from finance import (
     BusinessInputs,
     ExpenseItem,
@@ -17,6 +25,12 @@ from finance import (
     evaluate_narrative_quality,
     run_monte_carlo_simulation,
     validate_inputs,
+)
+from ui_helpers import (
+    build_monte_carlo_histogram,
+    build_monte_carlo_signature,
+    invalidate_monte_carlo_cache,
+    style_df,
 )
 
 
@@ -263,13 +277,119 @@ class FinanceTests(unittest.TestCase):
         self.assertLessEqual(mc_res.p10_npv, mc_res.p50_npv)
         self.assertLessEqual(mc_res.p50_npv, mc_res.p90_npv)
 
+    def test_monte_carlo_fallback_verdict_is_not_favorable_with_negative_metrics(self):
+        with mock.patch("ai_auditor.call_gemini_api", return_value=""):
+            result = ai_auditor.generate_monte_carlo_interpretation(
+                {
+                    "success_probability": 0.0,
+                    "p50_npv": -25_000.0,
+                    "p10_npv": -80_000.0,
+                    "p90_npv": 5_000.0,
+                    "var_95_npv": -95_000.0,
+                    "p10_irr": -0.30,
+                    "p50_irr": -0.12,
+                    "p90_irr": 0.02,
+                    "mean_npv": -30_000.0,
+                    "iterations": 5_000,
+                },
+                company_name="Empresa de prueba",
+            )
+
+        self.assertIn("NO BANCABLE EN SU ESTADO ACTUAL", result["seccion3"])
+        self.assertEqual(result["metadata"]["source"], "fallback_local")
+
+    def test_run_ai_audit_reports_fallback_warning_when_provider_fails(self):
+        draft = {
+            "company_name": "Empresa de prueba",
+            "base_revenue": 100_000.0,
+            "base_npv": 15_000.0,
+            "base_irr": 0.18,
+            "loan_amount": 5_000.0,
+            "base_equity": 8_000.0,
+        }
+
+        with mock.patch.dict("os.environ", {"GEMINI_API_KEY": "fake-key"}, clear=False):
+            with mock.patch("ai_auditor.requests.post", side_effect=RuntimeError("fallo proveedor")):
+                result = ai_auditor.run_ai_audit(draft, assistant_choice="Gemini 2.5 Flash")
+
+        self.assertEqual(result["metadata"]["source"], "fallback_local")
+        self.assertIn("respaldo local", result.get("warning", ""))
+
     def test_monte_carlo_histogram_builds_valid_plotly_figure(self):
-        from GJVbp import build_monte_carlo_histogram
         inputs = sample_inputs()
         mc_res = run_monte_carlo_simulation(inputs, iterations=100, seed=42)
         fig = build_monte_carlo_histogram(mc_res)
         self.assertIsNotNone(fig)
         self.assertTrue(hasattr(fig, "to_dict"))
+
+    def test_monte_carlo_interpretation_pdf_is_generated(self):
+        inputs = sample_inputs()
+        base = calculate_scenario(inputs)
+        mc_res = run_monte_carlo_simulation(inputs, iterations=100, seed=42)
+        ai_interp = {
+            "seccion1": "1) Indicadores Clave de Riesgo:\nPrueba de riesgo.",
+            "seccion2": "2) Análisis de la Campana de Gauss y Escenarios:\nPrueba de escenarios.",
+            "seccion3": "3) Veredicto para Inversionistas:\nPrueba de veredicto.",
+        }
+
+        pdf_bytes = create_montecarlo_interpretation_pdf(inputs, base, mc_res, ai_interp)
+
+        self.assertGreater(len(pdf_bytes), 1_000)
+        self.assertTrue(pdf_bytes.startswith(b"%PDF"))
+
+    def test_monte_carlo_cache_is_invalidated_when_signature_changes(self):
+        session_state = {
+            "mc_result_signature": "firma-anterior",
+            "mc_result": object(),
+            "mc_interp_res": {"seccion1": "texto"},
+        }
+
+        changed = invalidate_monte_carlo_cache(session_state, "firma-nueva")
+
+        self.assertTrue(changed)
+        self.assertNotIn("mc_result", session_state)
+        self.assertNotIn("mc_interp_res", session_state)
+        self.assertEqual(session_state["mc_result_signature"], "firma-nueva")
+
+    def test_monte_carlo_cache_is_preserved_when_signature_matches(self):
+        mc_result = object()
+        mc_interp_res = {"seccion1": "texto"}
+        session_state = {
+            "mc_result_signature": "firma-actual",
+            "mc_result": mc_result,
+            "mc_interp_res": mc_interp_res,
+        }
+
+        changed = invalidate_monte_carlo_cache(session_state, "firma-actual")
+
+        self.assertFalse(changed)
+        self.assertIs(session_state["mc_result"], mc_result)
+        self.assertIs(session_state["mc_interp_res"], mc_interp_res)
+
+    def test_monte_carlo_signature_changes_with_financial_inputs(self):
+        base_inputs = sample_inputs()
+        changed_inputs = replace(base_inputs, loan_amount=7_500.0)
+
+        sig_base = build_monte_carlo_signature(base_inputs, 5000, True)
+        sig_changed = build_monte_carlo_signature(changed_inputs, 5000, True)
+
+        self.assertNotEqual(sig_base, sig_changed)
+
+
+    def test_style_df_formats_gross_margin_as_currency(self):
+        import pandas as pd
+        df = pd.DataFrame({"Año": [1], "Ventas": [847800.0], "Margen bruto": [344040.0]})
+        styled = style_df(df)
+        html = styled.to_html()
+        self.assertIn("$ 344,040.00", html)
+        self.assertNotIn("%", html)
+
+
+    def test_annual_pnl_has_positive_financial_results(self):
+        inputs = sample_inputs()
+        base = calculate_scenario(inputs)
+        pnl = base["annual_pnl"]
+        self.assertGreater(pnl["Resultados financieros"].iloc[0], 0)
 
 
 if __name__ == "__main__":

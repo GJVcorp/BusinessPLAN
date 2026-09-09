@@ -10,6 +10,9 @@ import time
 import requests
 from typing import Dict, Any, List
 
+
+GEMINI_MODEL_NAME = "gemini-2.5-flash"
+
 # Cargar .env si existe
 ENV_FILE = os.path.join(os.path.dirname(__file__), ".env")
 if os.path.exists(ENV_FILE):
@@ -214,13 +217,16 @@ def _local_fallback_audit(draft_json: Dict[str, Any], assistant_choice: str = "G
     }
 
 
-def call_gemini_api(prompt_text: str, api_key: str) -> str:
-    """Invoca la API pública de Google Gemini 2.5 / 1.5 Flash."""
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={api_key}"
+def call_gemini_api(prompt_text: str, api_key: str, *, response_mime_type: str | None = "application/json") -> str:
+    """Invoca la API pública de Google Gemini 2.5 Flash."""
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL_NAME}:generateContent?key={api_key}"
     headers = {"Content-Type": "application/json"}
+    generation_config: Dict[str, Any] = {"temperature": 0.2}
+    if response_mime_type:
+        generation_config["responseMimeType"] = response_mime_type
     payload = {
         "contents": [{"parts": [{"text": prompt_text}]}],
-        "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}
+        "generationConfig": generation_config,
     }
     resp = requests.post(url, headers=headers, json=payload, timeout=25)
     resp.raise_for_status()
@@ -272,6 +278,7 @@ def run_ai_audit(draft_json: Dict[str, Any], assistant_choice: str = "Gemini 2.5
         pass
 
     raw_response = None
+    provider_error = ""
     try:
         if assistant_choice == "Gemini 2.5 Flash" and gemini_key:
             raw_response = call_gemini_api(full_prompt, gemini_key)
@@ -282,18 +289,61 @@ def run_ai_audit(draft_json: Dict[str, Any], assistant_choice: str = "Gemini 2.5
                 raw_response = call_groq_api(full_prompt, groq_key, model_name="gemma2-9b-it")
             else:
                 raw_response = call_gemini_api(full_prompt, gemini_key)
-    except Exception:
-        pass
+    except Exception as exc:
+        provider_error = "Error HTTP del proveedor." if isinstance(exc, requests.HTTPError) else "No se pudo completar la consulta al proveedor."
 
     if raw_response:
         try:
             parsed = json.loads(raw_response)
             if isinstance(parsed, dict) and "fortalezas" in parsed and "riesgos" in parsed:
+                parsed.setdefault("metadata", {})
+                parsed["metadata"].update(
+                    {
+                        "source": "ai",
+                        "assistant": assistant_choice,
+                        "model": GEMINI_MODEL_NAME if assistant_choice == "Gemini 2.5 Flash" else assistant_choice,
+                    }
+                )
                 return parsed
-        except Exception:
-            pass
+        except Exception as exc:
+            provider_error = "Respuesta no válida del proveedor."
 
-    return _local_fallback_audit(draft_json, assistant_choice=assistant_choice)
+    fallback = _local_fallback_audit(draft_json, assistant_choice=assistant_choice)
+    fallback["metadata"] = {
+        "source": "fallback_local",
+        "assistant": assistant_choice,
+        "model": GEMINI_MODEL_NAME if assistant_choice == "Gemini 2.5 Flash" else assistant_choice,
+    }
+    if provider_error:
+        fallback["warning"] = f"No se pudo obtener respuesta del proveedor y se usó el respaldo local: {provider_error}"
+    elif assistant_choice == "Gemini 2.5 Flash" and not gemini_key:
+        fallback["warning"] = "No se configuró GEMINI_API_KEY; se usó el respaldo local."
+    elif assistant_choice in {"Llama 3.1", "Gemma 2"} and not (groq_key or gemini_key):
+        fallback["warning"] = "No se configuró una clave compatible del proveedor; se usó el respaldo local."
+    return fallback
+
+
+def _monte_carlo_verdict(succ_prob: float, p50_npv: float, p10_npv: float, p50_irr: float) -> Dict[str, str]:
+    if succ_prob >= 70.0 and p50_npv > 0 and p10_npv >= 0 and p50_irr > 0:
+        return {
+            "label": "FAVORABLE Y BANCABLE",
+            "tone": "favorable",
+            "summary": "presenta una estructura de riesgo sólida y defendible para crédito o inversión",
+            "recommendation": "Se recomienda avanzar con aprobación condicionada a monitoreo periódico de capital de trabajo y márgenes.",
+        }
+    if succ_prob >= 45.0 and p50_npv > 0:
+        return {
+            "label": "VIABLE CON CONDICIONES",
+            "tone": "condicional",
+            "summary": "muestra creación de valor esperada, pero con volatilidad material en escenarios adversos",
+            "recommendation": "Se recomienda exigir mitigadores previos de ventas, costos y liquidez antes de aprobar apalancamiento o inversión.",
+        }
+    return {
+        "label": "NO BANCABLE EN SU ESTADO ACTUAL",
+        "tone": "desfavorable",
+        "summary": "no demuestra un margen de seguridad suficiente para sustentar deuda o inversión en sus términos actuales",
+        "recommendation": "Se recomienda replantear precios, volumen, estructura de costos y necesidad de capital antes de presentarlo a comité.",
+    }
 
 
 def generate_monte_carlo_interpretation(
@@ -310,6 +360,7 @@ def generate_monte_carlo_interpretation(
     p90_irr = float(mc_metrics.get("p90_irr", 0.0))
     mean_npv = float(mc_metrics.get("mean_npv", 0.0))
     iterations = int(mc_metrics.get("iterations", 5000))
+    verdict = _monte_carlo_verdict(succ_prob, p50_npv, p10_npv, p50_irr)
 
     system_prompt = (
         "Actúa como un Consultor Financiero y Analista de Riesgos Senior. "
@@ -341,45 +392,41 @@ def generate_monte_carlo_interpretation(
         pass
 
     ai_text = None
+    provider_error = ""
     if gemini_key:
         try:
             full_prompt = system_prompt + "\n\n" + payload_summary
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={gemini_key}"
-            headers = {"Content-Type": "application/json"}
-            body = {
-                "contents": [{"parts": [{"text": full_prompt}]}],
-                "generationConfig": {"temperature": 0.2}
-            }
-            resp = requests.post(url, headers=headers, json=body, timeout=20)
-            if resp.status_code == 200:
-                resp_json = resp.json()
-                ai_text = resp_json["candidates"][0]["content"]["parts"][0]["text"].strip()
-        except Exception:
+            ai_text = call_gemini_api(full_prompt, gemini_key, response_mime_type=None).strip()
+        except Exception as exc:
+            provider_error = "Error HTTP del proveedor." if isinstance(exc, requests.HTTPError) else "No se pudo completar la consulta al proveedor."
             ai_text = None
 
+    used_remote_response = bool(ai_text)
+    if not ai_text and not provider_error:
+        provider_error = "Respuesta vacía del proveedor." if gemini_key else "No se configuró GEMINI_API_KEY."
+
     if not ai_text:
-        # Fallback local bancario de alta calidad analítica
+        # Fallback local condicionado por la viabilidad real de la simulación.
         sec1 = (
             f"1) Indicadores Clave de Riesgo:\n"
-            f"La simulación estocástica de Montecarlo ejecutada sobre {iterations:,} iteraciones confirma una viabilidad financiera excepcional con una Probabilidad de Ganancia del {succ_prob:.1f}%. "
-            f"El proyecto presenta un Valor en Riesgo al 95% de confianza (VaR 95%) posicionado en ${var_95:,.2f}, lo cual indica que en el 95% de los escenarios simulados "
-            f"la pérdida máxima potencial está acotada a una fracción mínima del patrimonio o se mantiene en terreno positivo. "
-            f"Esta métrica demuestra la sólida resiliencia del modelo de negocio de {company_name} frente a volatilidades macroeconómicas en el mercado ecuatoriano."
+            f"La simulación estocástica de Montecarlo ejecutada sobre {iterations:,} iteraciones arroja una Probabilidad de Ganancia del {succ_prob:.1f}%. "
+            f"El Valor en Riesgo al 95% de confianza (VaR 95%) se ubica en ${var_95:,.2f}, por lo que existe exposición material a pérdida en escenarios adversos cuando este valor cae por debajo de cero. "
+            f"Bajo este perfil, el proyecto {verdict['summary']} frente a volatilidades macroeconómicas y comerciales del mercado ecuatoriano."
         )
 
         sec2 = (
             f"2) Análisis de la Campana de Gauss y Escenarios:\n"
-            f"La distribución de probabilidad del Valor Actual Neto (VAN) refleja una curva leptocúrtica desplazada favorablemente hacia la zona de rentabilidad ($VAN > $0). "
-            f"En el Escenario Mediano (P50), la mediana estocástica alcanza un VAN de ${p50_npv:,.2f} con una TIR del {p50_irr*100:.2f}%, superando holgadamente la tasa de descuento de referencia. "
-            f"En el Escenario Pesimista (P10 - 90% confianza), el proyecto sostiene un VAN de ${p10_npv:,.2f} y una TIR del {p10_irr*100:.2f}%, probando resistencia ante caídas severas de demanda o incrementos de materias primas. "
+            f"La distribución de probabilidad del Valor Actual Neto (VAN) debe leerse en función de la masa de resultados a la izquierda o derecha de $0. "
+            f"En el Escenario Mediano (P50), la mediana estocástica alcanza un VAN de ${p50_npv:,.2f} con una TIR del {p50_irr*100:.2f}%. "
+            f"En el Escenario Pesimista (P10 - 90% confianza), el proyecto registra un VAN de ${p10_npv:,.2f} y una TIR del {p10_irr*100:.2f}%, lo que marca el nivel de estrés financiero bajo caídas severas de demanda o incrementos de materias primas. "
             f"En el Escenario Optimista (P90), la rentabilidad se expande hasta un VAN de ${p90_npv:,.2f} con una TIR del {p90_irr*100:.2f}%."
         )
 
         sec3 = (
             f"3) Veredicto para Inversionistas:\n"
-            f"El dictamen técnico financiero de {company_name} es FAVORABLE Y BANCABLE. La combinación de una probabilidad de éxito del {succ_prob:.1f}%, "
-            f"un VAN esperado P50 de ${p50_npv:,.2f} y una TIR esperada del {p50_irr*100:.2f}% evidencia una estructura de flujo de caja libre altamente defensible. "
-            f"Se recomienda a los Comités de Riesgo e Inversión aprobar el apalancamiento crediticio del proyecto, manteniendo un monitoreo quincenal del capital de trabajo y la estabilidad de márgenes de contribución."
+            f"El dictamen técnico financiero de {company_name} es {verdict['label']}. La combinación de una probabilidad de éxito del {succ_prob:.1f}%, "
+            f"un VAN esperado P50 de ${p50_npv:,.2f} y una TIR esperada del {p50_irr*100:.2f}% define la calidad real del flujo de caja proyectado. "
+            f"{verdict['recommendation']}"
         )
 
         ai_text = f"{sec1}\n\n{sec2}\n\n{sec3}"
@@ -410,6 +457,12 @@ def generate_monte_carlo_interpretation(
         "seccion1": sec1_text,
         "seccion2": sec2_text,
         "seccion3": sec3_text,
-        "full_text": ai_text
+        "full_text": ai_text,
+        "metadata": {
+            "source": "ai" if used_remote_response else "fallback_local",
+            "model": GEMINI_MODEL_NAME,
+            "verdict": verdict["label"],
+        },
+        **({"warning": f"No se pudo obtener respuesta de Gemini y se usó el respaldo local: {provider_error}"} if provider_error else {}),
     }
 

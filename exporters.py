@@ -2487,13 +2487,13 @@ def build_ai_audit_pdf(company_name: str, audit_result: dict, assistant_name: st
     pdf.set_xy(10, 6)
     pdf.set_font("Helvetica", "B", 14)
     pdf.set_text_color(255, 255, 255)
-    pdf.cell(145, 7, f"INFORME DE AUDITORIA AI - {clean_comp.upper()}", ln=True, align="L")
+    pdf.cell(145, 7, f"INFORME DE AUDITORIA AI - {clean_comp.upper()}", align="L", new_x="LMARGIN", new_y="NEXT")
     
     pdf.set_font("Helvetica", "", 9.0)
     pdf.set_text_color(203, 213, 225)
     import datetime
     today_str = datetime.date.today().strftime("%Y-%m-%d")
-    pdf.cell(145, 5, f"Motor AI: {assistant_name}  |  Fecha: {today_str}  |  Evaluación Global del Plan", ln=True, align="L")
+    pdf.cell(145, 5, f"Motor AI: {assistant_name}  |  Fecha: {today_str}  |  Evaluación Global del Plan", align="L", new_x="LMARGIN", new_y="NEXT")
     
     _draw_pdf_logo_framed(pdf, x=160.0, y=4.0, w=44.0, h=16.0)
     
@@ -2507,7 +2507,7 @@ def build_ai_audit_pdf(company_name: str, audit_result: dict, assistant_name: st
         pdf.set_fill_color(16, 185, 129)
         pdf.set_font("Helvetica", "B", 11)
         pdf.set_text_color(255, 255, 255)
-        pdf.cell(0, 7, "  FORTALEZAS DETECTADAS EN EL MODELO", ln=True, fill=True)
+        pdf.cell(0, 7, "  FORTALEZAS DETECTADAS EN EL MODELO", fill=True, new_x="LMARGIN", new_y="NEXT")
         pdf.ln(2)
         pdf.set_font("Helvetica", "", 9.5)
         pdf.set_text_color(30, 41, 59)
@@ -2521,7 +2521,7 @@ def build_ai_audit_pdf(company_name: str, audit_result: dict, assistant_name: st
         pdf.set_fill_color(239, 68, 68)
         pdf.set_font("Helvetica", "B", 11)
         pdf.set_text_color(255, 255, 255)
-        pdf.cell(0, 7, "  RIESGOS DE OPERACION Y SENSIBILIDAD", ln=True, fill=True)
+        pdf.cell(0, 7, "  RIESGOS DE OPERACION Y SENSIBILIDAD", fill=True, new_x="LMARGIN", new_y="NEXT")
         pdf.ln(2)
         pdf.set_font("Helvetica", "", 9.5)
         pdf.set_text_color(30, 41, 59)
@@ -2535,7 +2535,7 @@ def build_ai_audit_pdf(company_name: str, audit_result: dict, assistant_name: st
         pdf.set_fill_color(139, 92, 246)
         pdf.set_font("Helvetica", "B", 11)
         pdf.set_text_color(255, 255, 255)
-        pdf.cell(0, 7, "  RECOMENDACIONES DE CRECIMIENTO Y MITIGACION", ln=True, fill=True)
+        pdf.cell(0, 7, "  RECOMENDACIONES DE CRECIMIENTO Y MITIGACION", fill=True, new_x="LMARGIN", new_y="NEXT")
         pdf.ln(2)
         pdf.set_font("Helvetica", "", 9.5)
         pdf.set_text_color(30, 41, 59)
@@ -2550,7 +2550,7 @@ def build_ai_audit_pdf(company_name: str, audit_result: dict, assistant_name: st
         pdf.set_fill_color(30, 58, 138)
         pdf.set_font("Helvetica", "B", 11)
         pdf.set_text_color(255, 255, 255)
-        pdf.cell(0, 7, "  DICTAMEN Y OPINION DEL CONSULTOR SENIOR", ln=True, fill=True)
+        pdf.cell(0, 7, "  DICTAMEN Y OPINION DEL CONSULTOR SENIOR", fill=True, new_x="LMARGIN", new_y="NEXT")
         pdf.ln(3)
         pdf.set_font("Helvetica", "", 9.5)
         pdf.set_text_color(30, 41, 59)
@@ -2651,12 +2651,13 @@ def create_montecarlo_interpretation_pdf(
             self.set_xy(10, 4)
             self.set_font("Helvetica", "B", 11)
             self.set_text_color(255, 255, 255)
-            self.cell(145, 5, "INFORME DE INTERPRETACIÓN EJECUTIVA DE MONTECARLO", ln=True, align="L")
+            self.cell(145, 5, "INFORME DE INTERPRETACIÓN EJECUTIVA DE MONTECARLO", align="L", new_x="LMARGIN", new_y="NEXT")
 
             self.set_font("Helvetica", "B", 8)
             self.set_text_color(56, 189, 248)
-            today_str = "Sábado, 22 de agosto de 2026"
-            self.cell(145, 4, f"{clean_comp.upper()}  |  FECHA: {today_str}", ln=True, align="L")
+            from datetime import date
+            today_str = date.today().strftime("%d/%m/%Y")
+            self.cell(145, 4, f"{clean_comp.upper()}  |  FECHA: {today_str}", align="L", new_x="LMARGIN", new_y="NEXT")
 
             _draw_pdf_logo_framed(self, x=162.0, y=3.0, w=44.0, h=17.0)
             self.set_y(27.0)
@@ -2695,7 +2696,7 @@ def create_montecarlo_interpretation_pdf(
     pdf.set_fill_color(30, 41, 59)
     pdf.set_text_color(255, 255, 255)
     pdf.set_font("Helvetica", "B", 9)
-    pdf.cell(page_w, 6, "  TABLA CUANTITATIVA DE PERCENTILES Y ESTADÍSTICA DE RIESGO", ln=True, fill=True)
+    pdf.cell(page_w, 6, "  TABLA CUANTITATIVA DE PERCENTILES Y ESTADÍSTICA DE RIESGO", fill=True, new_x="LMARGIN", new_y="NEXT")
 
     col_w = [86.0, 55.0, 55.0]
     pdf.set_fill_color(226, 232, 240)
@@ -2756,7 +2757,7 @@ def create_montecarlo_interpretation_pdf(
         pdf.set_fill_color(*color_tuple)
         pdf.set_font("Helvetica", "B", 9.5)
         pdf.set_text_color(255, 255, 255)
-        pdf.cell(page_w, 6.5, f"  {title}", ln=True, fill=True)
+        pdf.cell(page_w, 6.5, f"  {title}", fill=True, new_x="LMARGIN", new_y="NEXT")
         pdf.ln(2)
 
         pdf.set_font("Helvetica", "", 9.0)

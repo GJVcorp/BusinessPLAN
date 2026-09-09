@@ -18,6 +18,14 @@ import streamlit.components.v1 as components
 import ai_auditor as ai_auditor_module
 import exporters as exporters_module
 import finance as finance_module
+from ui_helpers import (
+    build_monte_carlo_histogram,
+    build_monte_carlo_signature,
+    invalidate_monte_carlo_cache,
+    money,
+    percentage,
+    style_df,
+)
 
 
 ai_auditor = importlib.reload(ai_auditor_module)
@@ -590,29 +598,6 @@ with hero_brand:
 st.markdown('<div class="hero-bottom-space"></div>', unsafe_allow_html=True)
 
 
-def money(value: Any) -> str:
-    val = float(value) if value is not None else 0.0
-    return f"$ {val:,.2f}"
-
-
-def percentage(value: Any) -> str:
-    val = float(value) if value is not None else 0.0
-    return "No calculable" if not np.isfinite(val) else f"{val:.2%}"
-
-
-def style_df(df: pd.DataFrame):
-    numeric_columns = [column for column in df.columns if pd.api.types.is_numeric_dtype(df[column])]
-    percentage_columns = [column for column in numeric_columns if "%" in column or "TIR" in column]
-    currency_columns = [column for column in numeric_columns if column not in percentage_columns and column not in {"Año", "Mes", "Personas", "Vida útil (años)", "Año adquisición"}]
-    format_rules = {column: "$ {:,.2f}" for column in currency_columns}
-    format_rules.update({column: "{:.2%}" for column in percentage_columns})
-    format_rules.update({"Año": "{:.0f}", "Mes": "{:.0f}"})
-    return df.style.format(cast(Any, format_rules), na_rep="No calculable")
-
-
-
-
-
 def excel_table_download(
     df: pd.DataFrame,
     *,
@@ -626,7 +611,7 @@ def excel_table_download(
         file_name=file_name,
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         key=key,
-        use_container_width=True,
+        width="stretch",
     )
 
 
@@ -838,6 +823,7 @@ def clear_draft() -> None:
     st.session_state["investments_df"] = DEFAULT_INVESTMENTS.iloc[0:0].copy()
     st.session_state.pop("mc_result", None)
     st.session_state.pop("mc_interp_res", None)
+    st.session_state.pop("ai_audit_result", None)
     st.session_state.pop("ai_audit_results", None)
     st.session_state["_draft_uploader_generation"] = (
         st.session_state.get("_draft_uploader_generation", 0) + 1
@@ -1595,82 +1581,6 @@ def build_3d_cash_chart(scenarios: dict[str, dict[str, pd.DataFrame]], base: dic
     return fig
 
 
-def build_monte_carlo_histogram(mc_result: finance.MonteCarloResult) -> go.Figure:
-    """Construye un gráfico interactivo de histograma de frecuencias (Campana de Gauss) dividiendo la zona de pérdida (VAN < 0) en rojo y ganancia en verde."""
-    npv_data = mc_result.npv_array
-    loss_data = npv_data[npv_data < 0]
-    profit_data = npv_data[npv_data >= 0]
-    
-    fig = go.Figure()
-
-    all_min = float(np.min(npv_data))
-    all_max = float(np.max(npv_data))
-    bin_size = (all_max - all_min) / 45 if all_max > all_min else 1000.0
-
-    if len(loss_data) > 0:
-        fig.add_trace(go.Histogram(
-            x=loss_data,
-            xbins=dict(start=all_min, end=0, size=bin_size),
-            name="Zona de Pérdida (VAN < $0)",
-            marker=dict(
-                color="rgba(239, 68, 68, 0.65)",
-                line=dict(color="#dc2626", width=1.5)
-            ),
-            hovertemplate="Intervalo VAN: %{x}<br>Iteraciones: %{y}<extra></extra>",
-        ))
-
-    if len(profit_data) > 0:
-        fig.add_trace(go.Histogram(
-            x=profit_data,
-            xbins=dict(start=0, end=all_max, size=bin_size),
-            name="Zona de Ganancia (VAN ≥ $0)",
-            marker=dict(
-                color="rgba(16, 185, 129, 0.75)",
-                line=dict(color="#059669", width=1.5)
-            ),
-            hovertemplate="Intervalo VAN: %{x}<br>Iteraciones: %{y}<extra></extra>",
-        ))
-
-    fig.add_vline(x=0, line_dash="solid", line_color="#f87171", line_width=3, annotation_text="VAN = $0 (Punto Neutro)", annotation_position="top left", annotation_font=dict(color="#f87171", size=12))
-    fig.add_vline(x=mc_result.p10_npv, line_dash="dash", line_color="#fbbf24", line_width=2, annotation_text=f"P10 (Pesimista): ${mc_result.p10_npv:,.0f}", annotation_position="top left", annotation_font=dict(color="#fbbf24", size=11))
-    fig.add_vline(x=mc_result.p50_npv, line_dash="solid", line_color="#38bdf8", line_width=2.5, annotation_text=f"P50 (Mediana): ${mc_result.p50_npv:,.0f}", annotation_position="top right", annotation_font=dict(color="#38bdf8", size=12))
-    fig.add_vline(x=mc_result.p90_npv, line_dash="dash", line_color="#34d399", line_width=2, annotation_text=f"P90 (Optimista): ${mc_result.p90_npv:,.0f}", annotation_position="top right", annotation_font=dict(color="#34d399", size=11))
-
-    fig.update_layout(
-        title=dict(
-            text=f"Distribución Estocástica del VAN ({mc_result.iterations:,} Iteraciones Montecarlo)",
-            font=dict(size=18, color="#f8fafc")
-        ),
-        barmode="overlay",
-        paper_bgcolor="rgba(15, 23, 42, 0.85)",
-        plot_bgcolor="rgba(15, 23, 42, 0.95)",
-        xaxis=dict(
-            title=dict(text="Valor Actual Neto (VAN en $)", font=dict(color="#e2e8f0")),
-            tickprefix="$ ",
-            gridcolor="rgba(148, 163, 184, 0.15)",
-            zerolinecolor="#38bdf8",
-            tickformat=",.0f",
-            tickfont=dict(color="#cbd5e1")
-        ),
-        yaxis=dict(
-            title=dict(text="Frecuencia (Iteraciones Simuladas)", font=dict(color="#e2e8f0")),
-            gridcolor="rgba(148, 163, 184, 0.15)",
-            tickfont=dict(color="#cbd5e1")
-        ),
-        legend=dict(
-            orientation="h",
-            yanchor="bottom",
-            y=1.02,
-            xanchor="right",
-            x=1,
-            font=dict(color="#f8fafc")
-        ),
-        margin=dict(l=40, r=40, t=80, b=40),
-        height=520,
-    )
-    return fig
-
-
 init_state()
 
 st.markdown(
@@ -1807,7 +1717,7 @@ with st.sidebar:
             data=json.dumps(export_snapshot, ensure_ascii=False, indent=2),
             file_name=f"BusinessPlan_{safe_company_slug}.json",
             mime="application/json",
-            use_container_width=True,
+            width="stretch",
             key="draft_export_button",
         )
         st.markdown('<div class="draft-section-label">Recuperar trabajo</div>', unsafe_allow_html=True)
@@ -1819,7 +1729,7 @@ with st.sidebar:
         )
         st.button(
             "Limpiar y comenzar de nuevo", on_click=clear_draft,
-            use_container_width=True, key="draft_clear_button",
+            width="stretch", key="draft_clear_button",
         )
         st.info(st.session_state.get(
             "_draft_status",
@@ -1938,8 +1848,8 @@ with st.sidebar:
             help="Aplica una línea visual y una propuesta base de texto orientada al sector del negocio.",
         )
 
-        apply_onepager_template = st.button("Aplicar plantilla sugerida", use_container_width=True)
-        refresh_onepager_from_model = st.button("Rellenar OnePager desde el modelo actual", use_container_width=True)
+        apply_onepager_template = st.button("Aplicar plantilla sugerida", width="stretch")
+        refresh_onepager_from_model = st.button("Rellenar OnePager desde el modelo actual", width="stretch")
 inputs = build_inputs(
     company_name=company_name,
     years=int(years),
@@ -2058,7 +1968,7 @@ def show_ai_audit_modal():
         run_ai_btn = st.button(
             "Ejecutar Auditoría AI",
             type="primary",
-            use_container_width=True,
+            width="stretch",
             key="btn_run_ai_audit_modal",
         )
         
@@ -2103,6 +2013,8 @@ def show_ai_audit_modal():
         if "error" in res:
             st.warning(res["error"])
         else:
+            if res.get("warning"):
+                st.info(res["warning"])
             fortalezas = res.get("fortalezas", [])
             if fortalezas:
                 st.markdown("""
@@ -2160,7 +2072,7 @@ def show_ai_audit_modal():
                     data=pdf_bytes,
                     file_name=f"Informe_Auditoria_AI_{safe_slug}.pdf",
                     mime="application/pdf",
-                    use_container_width=True,
+                    width="stretch",
                     key="dl_ai_pdf_modal",
                 )
             with btn_print_col:
@@ -2173,7 +2085,7 @@ def show_ai_audit_modal():
 
 with hero_brand_button_slot:
     st.markdown('<div style="height: 6px;"></div>', unsafe_allow_html=True)
-    if st.button("Auditoría AI del Plan de Negocios", type="primary", use_container_width=True, key="btn_open_ai_modal_header"):
+    if st.button("Auditoría AI del Plan de Negocios", type="primary", width="stretch", key="btn_open_ai_modal_header"):
         show_ai_audit_modal()
 
 summary_col1, summary_col2, summary_col3, summary_col4, summary_col5 = st.columns(5)
@@ -2212,7 +2124,7 @@ with tab_model:
             st.session_state["products_df"],
             num_rows="fixed",
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
             key="products_editor",
             column_config={
                 "Unidad de medida": st.column_config.TextColumn(
@@ -2257,7 +2169,7 @@ with tab_model:
         )
         btn_prod_col1, btn_prod_col2 = st.columns(2)
         with btn_prod_col1:
-            if st.button("➕ Añadir línea de negocio", key="btn_add_prod_row", use_container_width=True):
+            if st.button("➕ Añadir línea de negocio", key="btn_add_prod_row", width="stretch"):
                 new_row = pd.DataFrame([{
                     "Línea": f"Nueva Línea {len(st.session_state['products_df']) + 1}",
                     "Unidad de medida": "unidad",
@@ -2275,7 +2187,7 @@ with tab_model:
                 st.session_state["products_df"] = pd.concat([st.session_state["products_df"], new_row], ignore_index=True)
                 st.rerun()
         with btn_prod_col2:
-            if st.button("🗑️ Eliminar última línea", key="btn_del_prod_row", use_container_width=True):
+            if st.button("🗑️ Eliminar última línea", key="btn_del_prod_row", width="stretch"):
                 if len(st.session_state["products_df"]) > 1:
                     st.session_state["products_df"] = st.session_state["products_df"].iloc[:-1].reset_index(drop=True)
                     st.rerun()
@@ -2302,7 +2214,7 @@ with tab_model:
             st.session_state["team_df"],
             num_rows="fixed",
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
             key="team_editor",
             column_config={
                 "Personas": st.column_config.NumberColumn(
@@ -2322,7 +2234,7 @@ with tab_model:
         )
         btn_team_col1, btn_team_col2 = st.columns(2)
         with btn_team_col1:
-            if st.button("➕ Añadir cargo al equipo", key="btn_add_team_row", use_container_width=True):
+            if st.button("➕ Añadir cargo al equipo", key="btn_add_team_row", width="stretch"):
                 new_row = pd.DataFrame([{
                     "Cargo": f"Nuevo Cargo {len(st.session_state['team_df']) + 1}",
                     "Personas": 1.0,
@@ -2332,7 +2244,7 @@ with tab_model:
                 st.session_state["team_df"] = pd.concat([st.session_state["team_df"], new_row], ignore_index=True)
                 st.rerun()
         with btn_team_col2:
-            if st.button("🗑️ Eliminar último cargo", key="btn_del_team_row", use_container_width=True):
+            if st.button("🗑️ Eliminar último cargo", key="btn_del_team_row", width="stretch"):
                 if len(st.session_state["team_df"]) > 1:
                     st.session_state["team_df"] = st.session_state["team_df"].iloc[:-1].reset_index(drop=True)
                     st.rerun()
@@ -2350,12 +2262,12 @@ with tab_model:
             st.session_state["expenses_df"],
             num_rows="fixed",
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
             key="expenses_editor",
         )
         btn_exp_col1, btn_exp_col2 = st.columns(2)
         with btn_exp_col1:
-            if st.button("➕ Añadir gasto operativo", key="btn_add_exp_row", use_container_width=True):
+            if st.button("➕ Añadir gasto operativo", key="btn_add_exp_row", width="stretch"):
                 new_row = pd.DataFrame([{
                     "Concepto": f"Nuevo Gasto {len(st.session_state['expenses_df']) + 1}",
                     "Monto mensual": 150.0,
@@ -2363,7 +2275,7 @@ with tab_model:
                 st.session_state["expenses_df"] = pd.concat([st.session_state["expenses_df"], new_row], ignore_index=True)
                 st.rerun()
         with btn_exp_col2:
-            if st.button("🗑️ Eliminar último gasto", key="btn_del_exp_row", use_container_width=True):
+            if st.button("🗑️ Eliminar último gasto", key="btn_del_exp_row", width="stretch"):
                 if len(st.session_state["expenses_df"]) > 1:
                     st.session_state["expenses_df"] = st.session_state["expenses_df"].iloc[:-1].reset_index(drop=True)
                     st.rerun()
@@ -2380,12 +2292,12 @@ with tab_model:
             st.session_state["investments_df"],
             num_rows="fixed",
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
             key="investments_editor",
         )
         btn_inv_col1, btn_inv_col2 = st.columns(2)
         with btn_inv_col1:
-            if st.button("➕ Añadir inversión inicial", key="btn_add_inv_row", use_container_width=True):
+            if st.button("➕ Añadir inversión inicial", key="btn_add_inv_row", width="stretch"):
                 new_row = pd.DataFrame([{
                     "Concepto": f"Nueva Inversión {len(st.session_state['investments_df']) + 1}",
                     "Monto": 500.0,
@@ -2393,7 +2305,7 @@ with tab_model:
                 st.session_state["investments_df"] = pd.concat([st.session_state["investments_df"], new_row], ignore_index=True)
                 st.rerun()
         with btn_inv_col2:
-            if st.button("🗑️ Eliminar última inversión", key="btn_del_inv_row", use_container_width=True):
+            if st.button("🗑️ Eliminar última inversión", key="btn_del_inv_row", width="stretch"):
                 if len(st.session_state["investments_df"]) > 1:
                     st.session_state["investments_df"] = st.session_state["investments_df"].iloc[:-1].reset_index(drop=True)
                     st.rerun()
@@ -2411,7 +2323,7 @@ with tab_model:
     funding_col2.metric("Aporte propio estimado", money(base["equity_contribution"]))
     funding_col3.metric("Punto de equilibrio mensual", money(base["break_even_sales_monthly"]))
 
-    st.dataframe(style_df(base["funding_needs"]), hide_index=True, use_container_width=True)
+    st.dataframe(style_df(base["funding_needs"]), hide_index=True, width="stretch")
     excel_table_download(
         base["funding_needs"],
         label="Descargar financiación en Excel",
@@ -2420,7 +2332,7 @@ with tab_model:
     )
 
     st.markdown("#### Costo patronal proyectado")
-    st.dataframe(style_df(base["annual_payroll"]), hide_index=True, use_container_width=True)
+    st.dataframe(style_df(base["annual_payroll"]), hide_index=True, width="stretch")
     excel_table_download(
         base["annual_payroll"],
         label="Descargar costo patronal en Excel",
@@ -2452,7 +2364,7 @@ with tab_profile:
 
     form_col1, form_col2 = st.columns(2)
     with form_col1:
-        if st.button("Regenerar redacción del plan desde este formulario", use_container_width=True):
+        if st.button("Regenerar redacción del plan desde este formulario", width="stretch"):
             refreshed_context = get_business_context()
             refreshed_sections = build_narrative_defaults(
                 inputs,
@@ -2466,7 +2378,7 @@ with tab_profile:
             seed_narrative_state(refreshed_sections, overwrite=True)
             st.rerun()
     with form_col2:
-        if st.button("Regenerar OnePager desde este formulario", use_container_width=True):
+        if st.button("Regenerar OnePager desde este formulario", width="stretch"):
             refreshed_context = get_business_context()
             refreshed_onepager = build_onepager_defaults(
                 company_name,
@@ -2556,7 +2468,7 @@ with tab_narrative:
                 f"⚡ Insertar/Alinear datos financieros en {title}",
                 key=f"btn_align_sec_{index}",
                 type="primary",
-                use_container_width=True,
+                width="stretch",
             ):
                 default_sec = build_narrative_defaults(
                     inputs,
@@ -2604,7 +2516,7 @@ with tab_onepager:
 
         sync_btn_col1, sync_btn_col2 = st.columns(2)
         with sync_btn_col1:
-            if st.button("🔄 Aplicar plantilla del sector", use_container_width=True, key="btn_apply_theme_in_tab"):
+            if st.button("🔄 Aplicar plantilla del sector", width="stretch", key="btn_apply_theme_in_tab"):
                 preset = ONEPAGER_PRESETS.get(selected_theme, ONEPAGER_PRESETS[ONEPAGER_THEME_OPTIONS[0]])
                 st.session_state["onepager_headline"] = preset["headline"]
                 st.session_state["onepager_subheadline"] = preset["subheadline"]
@@ -2616,7 +2528,7 @@ with tab_onepager:
                 st.session_state["onepager_pricing_title"] = preset["pricing_title"]
                 st.rerun()
         with sync_btn_col2:
-            if st.button("📋 Sincronizar con Perfil", use_container_width=True, key="btn_sync_profile_in_tab"):
+            if st.button("📋 Sincronizar con Perfil", width="stretch", key="btn_sync_profile_in_tab"):
                 refreshed_context = get_business_context()
                 refreshed_onepager = build_onepager_defaults(
                     company_name,
@@ -2760,7 +2672,7 @@ with tab_onepager:
             data=live_onepager_bytes,
             file_name=f"onepager_{company_name.lower().replace(' ', '_')}.pdf",
             mime="application/pdf",
-            use_container_width=True,
+            width="stretch",
             key="btn_download_onepager_in_tab",
         )
 
@@ -2909,10 +2821,10 @@ with tab_dashboard:
     if chart_view_mode == "🧊 3D Interactivo":
         with chart_col1:
             fig_sales_3d = build_3d_sales_chart(base["annual_sales"])
-            st.plotly_chart(fig_sales_3d, use_container_width=True, config={"displayModeBar": False})
+            st.plotly_chart(fig_sales_3d, width="stretch", config={"displayModeBar": False})
         with chart_col2:
             fig_cash_3d = build_3d_cash_chart(scenarios, base)
-            st.plotly_chart(fig_cash_3d, use_container_width=True, config={"displayModeBar": False})
+            st.plotly_chart(fig_cash_3d, width="stretch", config={"displayModeBar": False})
     else:
         with chart_col1:
             sales_chart = base["annual_sales"].copy()
@@ -2931,7 +2843,7 @@ with tab_dashboard:
                 barmode="group",
             )
             fig_sales.update_yaxes(tickprefix="$ ", tickformat=",.0f")
-            st.plotly_chart(fig_sales, use_container_width=True, config={"displayModeBar": False})
+            st.plotly_chart(fig_sales, width="stretch", config={"displayModeBar": False})
 
         with chart_col2:
             cash_chart = pd.DataFrame(
@@ -2951,7 +2863,7 @@ with tab_dashboard:
                 title="Caja acumulada por escenario",
             )
             fig_cash.update_yaxes(tickprefix="$ ", tickformat=",.0f")
-            st.plotly_chart(fig_cash, use_container_width=True, config={"displayModeBar": False})
+            st.plotly_chart(fig_cash, width="stretch", config={"displayModeBar": False})
 
     st.markdown("#### Comparación de escenarios")
     comparison_df = pd.DataFrame(
@@ -2968,7 +2880,7 @@ with tab_dashboard:
             for name, result in scenarios.items()
         ]
     )
-    st.dataframe(style_df(comparison_df), hide_index=True, use_container_width=True)
+    st.dataframe(style_df(comparison_df), hide_index=True, width="stretch")
     excel_table_download(
         comparison_df,
         label="Descargar comparación en Excel",
@@ -3208,9 +3120,12 @@ with tab_montecarlo:
         run_sim_btn = st.button(
             "🎲 Ejecutar Simulación Montecarlo",
             type="primary",
-            use_container_width=True,
+            width="stretch",
             key="btn_run_monte_carlo",
         )
+
+    current_mc_signature = build_monte_carlo_signature(inputs, num_sim_iterations, use_fixed_seed)
+    invalidate_monte_carlo_cache(st.session_state, current_mc_signature)
 
     if "mc_result" not in st.session_state or run_sim_btn:
         seed_val = 42 if use_fixed_seed else None
@@ -3234,9 +3149,9 @@ with tab_montecarlo:
         )
 
     mc_res: finance.MonteCarloResult = st.session_state["mc_result"]
-    mc_interp: dict[str, str] = st.session_state.get(
-        "mc_interp_res",
-        ai_auditor.generate_monte_carlo_interpretation(
+    mc_interp = st.session_state.get("mc_interp_res")
+    if mc_interp is None:
+        mc_interp = ai_auditor.generate_monte_carlo_interpretation(
             {
                 "success_probability": mc_res.success_probability,
                 "p50_npv": mc_res.p50_npv,
@@ -3250,8 +3165,8 @@ with tab_montecarlo:
                 "iterations": mc_res.iterations,
             },
             company_name=inputs.company_name,
-        ),
-    )
+        )
+        st.session_state["mc_interp_res"] = mc_interp
 
     # Botón de exportación a PDF colocado dentro de ctrl_col3 para tener idéntico ancho
     mc_interp_pdf_bytes = exporters.create_montecarlo_interpretation_pdf(
@@ -3264,7 +3179,7 @@ with tab_montecarlo:
             data=mc_interp_pdf_bytes,
             file_name="Interpretacion_Financiera_Montecarlo.pdf",
             mime="application/pdf",
-            use_container_width=True,
+            width="stretch",
             key="btn_download_mc_interp_pdf_main",
         )
 
@@ -3302,10 +3217,12 @@ with tab_montecarlo:
         mc_sub_col2.metric("Optimista (P90)", money(mc_res.p90_npv), help="Escenario favorable")
 
         fig_mc_hist = build_monte_carlo_histogram(mc_res)
-        st.plotly_chart(fig_mc_hist, use_container_width=True, config={"displayModeBar": False})
+        st.plotly_chart(fig_mc_hist, width="stretch", config={"displayModeBar": False})
 
     with mc_col_right:
         st.markdown("#### 📊 Interpretación Ejecutiva del Análisis")
+        if mc_interp.get("warning"):
+            st.info(mc_interp["warning"])
         st.markdown(
             """
             <style>
@@ -3362,7 +3279,7 @@ with tab_montecarlo:
             <div class="mc-interp-container">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; border-bottom: 1px solid #334155; padding-bottom: 10px;">
                     <span style="color: #38bdf8; font-weight: 700; font-size: 14px;">🤖 Dictamen Financiero por IA (Gemini 2.5 Flash)</span>
-                    <span style="color: #94a3b8; font-size: 11px;">En vivo • Nivel Bancario</span>
+                    <span style="color: #94a3b8; font-size: 11px;">{('Respaldo local' if mc_interp.get('metadata', {}).get('source') == 'fallback_local' else 'En vivo')} • {mc_interp.get('metadata', {}).get('verdict', 'Nivel Bancario')}</span>
                 </div>
                 <div>
                     <span class="mc-sec-badge">📌 1. INDICADORES CLAVE DE RIESGO</span>
@@ -3396,7 +3313,7 @@ with tab_montecarlo:
     st.dataframe(
         percentiles_data,
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         column_config={
             "Percentil": st.column_config.TextColumn("Percentil", width="large"),
             "VAN ($)": st.column_config.TextColumn("VAN ($)", width="medium"),
@@ -3430,7 +3347,7 @@ with tab_reports:
         "Amortización": base["amortization"],
     }
     selected_table = st.radio("Seleccione una tabla", list(table_options.keys()), horizontal=True)
-    st.dataframe(style_df(table_options[selected_table]), hide_index=True, use_container_width=True, height=520)
+    st.dataframe(style_df(table_options[selected_table]), hide_index=True, width="stretch", height=520)
     
     selected_file_name = selected_table.lower().replace(" ", "_").replace("&", "y")
     excel_table_download(
@@ -3460,7 +3377,7 @@ with tab_reports:
             data=onepager_bytes,
             file_name=f"OnePager_{safe_company_slug}.pdf",
             mime="application/pdf",
-            use_container_width=True,
+            width="stretch",
             key="download_btn_onepager_pdf",
         )
         st.caption(
@@ -3472,7 +3389,7 @@ with tab_reports:
             data=mc_onepager_bytes,
             file_name="Interpretacion_Financiera_Montecarlo.pdf",
             mime="application/pdf",
-            use_container_width=True,
+            width="stretch",
             key="download_btn_mc_onepager_pdf",
         )
         st.caption(
@@ -3484,7 +3401,7 @@ with tab_reports:
             data=investment_report_bytes,
             file_name=f"Investment_Report_20Pags_{safe_company_slug}.pdf",
             mime="application/pdf",
-            use_container_width=True,
+            width="stretch",
             key="download_btn_investment_deck",
         )
         st.caption(
@@ -3496,7 +3413,7 @@ with tab_reports:
             data=financial_annex_bytes,
             file_name=f"Anexo_Tecnico_Financiero_{safe_company_slug}.pdf",
             mime="application/pdf",
-            use_container_width=True,
+            width="stretch",
             key="download_btn_financial_annex",
         )
         st.caption(
@@ -3508,7 +3425,7 @@ with tab_reports:
             data=excel_bytes,
             file_name=f"reporte_plan_negocios_{safe_company_slug}.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            use_container_width=True,
+            width="stretch",
             key="download_btn_excel_report",
         )
         st.caption(
