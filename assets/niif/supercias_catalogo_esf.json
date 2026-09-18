@@ -1,0 +1,2641 @@
+{
+  "source": "2026-09-13T22-50-48-811Z-0190102459001_2025_Balance_Estado_de_Situacion_Financiera.layout.txt",
+  "form": "SCV.NIIF.6196.2025.1",
+  "sample_company": "LA POSTA S.A. (RUC 0190102459001)",
+  "catalog_total_rows": 376,
+  "duplicate_codes": 0,
+  "accounts": [
+    {
+      "code": "1",
+      "label": "ACTIVO",
+      "level": 1,
+      "parent": "",
+      "sample_2025": 390675.45
+    },
+    {
+      "code": "101",
+      "label": "ACTIVO CORRIENTE",
+      "level": 3,
+      "parent": "1",
+      "sample_2025": 70274.22
+    },
+    {
+      "code": "10101",
+      "label": "EFECTIVO Y EQUIVALENTES DE EFECTIVO",
+      "level": 5,
+      "parent": "101",
+      "sample_2025": 29264.09
+    },
+    {
+      "code": "1010101",
+      "label": "CAJA",
+      "level": 7,
+      "parent": "10101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010102",
+      "label": "INSTITUCIONES FINANCIERAS PÚBLICAS",
+      "level": 7,
+      "parent": "10101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010103",
+      "label": "INSTITUCIONES FINANCIERAS PRIVADAS",
+      "level": 7,
+      "parent": "10101",
+      "sample_2025": 29264.09
+    },
+    {
+      "code": "10102",
+      "label": "ACTIVOS FINANCIEROS",
+      "level": 5,
+      "parent": "101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010201",
+      "label": "ACTIVOS FINANCIEROS A VALOR RAZONABLE CON CAMBIOS EN RESULTADOS",
+      "level": 7,
+      "parent": "10102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "101020101",
+      "label": "RENTA VARIABLE",
+      "level": 9,
+      "parent": "1010201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010101",
+      "label": "ACCIONES Y PARTICIPACIONES",
+      "level": 11,
+      "parent": "101020101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010102",
+      "label": "CUOTAS DE FONDOS COLECTIVOS",
+      "level": 11,
+      "parent": "101020101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010103",
+      "label": "VALORES DE TITULARIZACIÓN DE PARTICIPACIÓN",
+      "level": 11,
+      "parent": "101020101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010104",
+      "label": "UNIDADES DE PARTICIPACIÓN",
+      "level": 11,
+      "parent": "101020101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010105",
+      "label": "INVERSIONES EN EL EXTERIOR",
+      "level": 11,
+      "parent": "101020101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010106",
+      "label": "OTROS",
+      "level": 11,
+      "parent": "101020101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "101020102",
+      "label": "RENTA FIJA",
+      "level": 9,
+      "parent": "1010201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010201",
+      "label": "AVALES",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010202",
+      "label": "BONOS DEL ESTADO",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010203",
+      "label": "BONOS DE PRENDA",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010204",
+      "label": "CÉDULAS HIPOTECARIAS",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010205",
+      "label": "CERTIFICADOS FINANCIEROS",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010206",
+      "label": "CERTIFICADOS DE INVERSIÓN",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010207",
+      "label": "CERTIFICADOS DE TESORERÍA",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010208",
+      "label": "CERTIFICADOS DE DEPÓSITO",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010209",
+      "label": "CUPONES",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010210",
+      "label": "DEPÓSITOS A PLAZO",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010211",
+      "label": "LETRAS DE CAMBIO",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010212",
+      "label": "NOTAS DE CRÉDITO",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010213",
+      "label": "OBLIGACIONES",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010214",
+      "label": "FACTURAS COMERCIALES NEGOCIABLES",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010215",
+      "label": "OVERNIGHTS",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010216",
+      "label": "OBLIGACIONES CONVERTIBLES EN ACCIONES",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010217",
+      "label": "PAPEL COMERCIAL",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010218",
+      "label": "PAGARÉS",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010219",
+      "label": "PÓLIZAS DE ACUMULACIÓN",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010220",
+      "label": "TÍTULOS DEL BANCO CENTRAL",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010221",
+      "label": "VALORES DE TITULARIZACIÓN",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010222",
+      "label": "INVERSIONES EN EL EXTERIOR",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010223",
+      "label": "OTROS",
+      "level": 11,
+      "parent": "101020102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "101020103",
+      "label": "DERIVADOS",
+      "level": 9,
+      "parent": "1010201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010301",
+      "label": "FORWARD",
+      "level": 11,
+      "parent": "101020103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010302",
+      "label": "FUTUROS",
+      "level": 11,
+      "parent": "101020103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010303",
+      "label": "OPCIONES",
+      "level": 11,
+      "parent": "101020103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102010304",
+      "label": "OTROS",
+      "level": 11,
+      "parent": "101020103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010202",
+      "label": "ACTIVOS FINANCIEROS A VALOR RAZONABLE CON CAMBIOS EN OTRO RESULTADO INTEGRAL",
+      "level": 7,
+      "parent": "10102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "101020201",
+      "label": "RENTA VARIABLE",
+      "level": 9,
+      "parent": "1010202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020101",
+      "label": "ACCIONES Y PARTICIPACIONES",
+      "level": 11,
+      "parent": "101020201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020102",
+      "label": "CUOTAS DE FONDOS COLECTIVOS",
+      "level": 11,
+      "parent": "101020201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020103",
+      "label": "UNIDADES DE PARTICIPACIÓN",
+      "level": 11,
+      "parent": "101020201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020104",
+      "label": "VALORES DE TITULARIZACIÓN DE PARTICIPACIÓN",
+      "level": 11,
+      "parent": "101020201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020105",
+      "label": "INVERSIONES EN EL EXTERIOR",
+      "level": 11,
+      "parent": "101020201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020106",
+      "label": "OTROS",
+      "level": 11,
+      "parent": "101020201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "101020202",
+      "label": "RENTA FIJA",
+      "level": 9,
+      "parent": "1010202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020201",
+      "label": "AVALES",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020202",
+      "label": "BONOS DEL ESTADO",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020203",
+      "label": "BONOS DE PRENDA",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020204",
+      "label": "CÉDULAS HIPOTECARIAS",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020205",
+      "label": "CERTIFICADOS FINANCIEROS",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020206",
+      "label": "CERTIFICADOS DE INVERSIÓN",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020207",
+      "label": "CERTIFICADOS DE TESORERÍA",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020208",
+      "label": "CERTIFICADOS DE DEPÓSITO",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020209",
+      "label": "CUPONES",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020210",
+      "label": "DEPÓSITOS A PLAZO",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020211",
+      "label": "LETRAS DE CAMBIO",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020212",
+      "label": "NOTAS DE CRÉDITO",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020213",
+      "label": "OBLIGACIONES",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020214",
+      "label": "FACTURAS COMERCIALES NEGOCIABLES",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020215",
+      "label": "OVERNIGHTS",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020216",
+      "label": "OBLIGACIONES CONVERTIBLES EN ACCIONES",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020217",
+      "label": "PAPEL COMERCIAL",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020218",
+      "label": "PAGARÉS",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020219",
+      "label": "PÓLIZAS DE ACUMULACIÓN",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020220",
+      "label": "TÍTULOS DEL BANCO CENTRAL",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020221",
+      "label": "VALORES DE TITULARIZACIÓN",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020222",
+      "label": "INVERSIONES EN EL EXTERIOR",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102020223",
+      "label": "OTROS",
+      "level": 11,
+      "parent": "101020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010203",
+      "label": "ACTIVOS FINANCIEROS AL COSTO AMORTIZADO",
+      "level": 7,
+      "parent": "10102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "101020302",
+      "label": "RENTA FIJA",
+      "level": 9,
+      "parent": "1010203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030201",
+      "label": "AVALES",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030202",
+      "label": "BONOS DEL ESTADO",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030203",
+      "label": "BONOS DE PRENDA",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030204",
+      "label": "CÉDULAS HIPOTECARIAS",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030205",
+      "label": "CERTIFICADOS FINANCIEROS",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030206",
+      "label": "CERTIFICADOS DE INVERSIÓN",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030207",
+      "label": "CERTIFICADOS DE TESORERÍA",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030208",
+      "label": "CERTIFICADOS DE DEPÓSITO",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030209",
+      "label": "CUPONES",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030210",
+      "label": "DEPÓSITOS A PLAZO",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030211",
+      "label": "LETRAS DE CAMBIO",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030212",
+      "label": "NOTAS DE CRÉDITO",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030213",
+      "label": "OBLIGACIONES",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030214",
+      "label": "FACTURAS COMERCIALES NEGOCIABLES",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030215",
+      "label": "OVERNIGHTS",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030216",
+      "label": "OBLIGACIONES CONVERTIBLES EN ACCIONES",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030217",
+      "label": "PAPEL COMERCIAL",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030218",
+      "label": "PAGARÉS",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030219",
+      "label": "PÓLIZAS DE ACUMULACIÓN",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030220",
+      "label": "TÍTULOS DEL BANCO CENTRAL",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030221",
+      "label": "VALORES DE TITULARIZACIÓN",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030222",
+      "label": "INVERSIONES EN EL EXTERIOR",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102030223",
+      "label": "OTROS",
+      "level": 11,
+      "parent": "101020302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010204",
+      "label": "PROVISIÓN POR DETERIORO DE ACTIVOS FINANCIEROS",
+      "level": 7,
+      "parent": "10102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "101020401",
+      "label": "ACTIVOS FINANCIEROS A VALOR RAZONABLE CON CAMBIOS EN RESULTADOS",
+      "level": 9,
+      "parent": "1010204",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "101020402",
+      "label": "ACTIVOS FINANCIEROS AL COSTO AMORTIZADO",
+      "level": 9,
+      "parent": "1010204",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "101020403",
+      "label": "ACTIVOS FINANCIEROS A VALOR RAZONABLE CON CAMBIOS EN OTRO RESULTADO INTEGRAL",
+      "level": 9,
+      "parent": "1010204",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010205",
+      "label": "DEUDORES COMERCIALES Y OTRAS CUENTAS POR COBRAR NO RELACIONADOS",
+      "level": 7,
+      "parent": "10102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "101020501",
+      "label": "DE ACTIVIDADES ORDINARIAS QUE GENEREN INTERESES",
+      "level": 9,
+      "parent": "1010205",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050101",
+      "label": "CUENTAS Y DOCUMENTOS A COBRAR A CLIENTES",
+      "level": 11,
+      "parent": "101020501",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050102",
+      "label": "CUENTAS Y DOCUMENTOS A COBRAR A TERCEROS",
+      "level": 11,
+      "parent": "101020501",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "101020502",
+      "label": "DE ACTIVIDADES ORDINARIAS QUE NO GENEREN INTERESES",
+      "level": 9,
+      "parent": "1010205",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050201",
+      "label": "CUENTAS Y DOCUMENTOS A COBRAR A CLIENTES",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050202",
+      "label": "CUENTAS Y DOCUMENTOS A COBRAR A TERCEROS",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050203",
+      "label": "CUENTAS POR COBRAR AL ORIGINADOR",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050204",
+      "label": "COMISIONES POR OPERACIONES BURSÁTILES",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050207",
+      "label": "CONTRATO DE UNDERWRITING",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050208",
+      "label": "POR ADMINISTRACIÓN Y MANEJO DE PORTAFOLIOS DE TERCEROS",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050209",
+      "label": "POR ADMINISTRACIÓN Y MANEJO DE FONDOS ADMINISTRADOS",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050210",
+      "label": "POR ADMINISTRACIÓN Y MANEJO DE NEGOCIOS FIDUCIARIOS",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050211",
+      "label": "POR CUSTODIA Y CONSERVACIÓN DE VALORES MATERIALIZADOS",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050212",
+      "label": "POR CUSTODIA Y CONSERVACIÓN DE VALORES DESMATERIALIZADOS",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050213",
+      "label": "POR MANEJO DE LIBRO DE ACCIONES Y ACCIONISTAS",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050214",
+      "label": "POR ASESORÍA",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050215",
+      "label": "DIVIDENDOS POR COBRAR",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050216",
+      "label": "INTERESES POR COBRAR",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050217",
+      "label": "DEUDORES POR INTERMEDIACIÓN DE VALORES",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050218",
+      "label": "ANTICIPO A COMITENTES",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050219",
+      "label": "ANTICIPO A CONSTRUCTOR POR AVANCE DE OBRA",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050220",
+      "label": "DERECHOS POR COMPROMISO DE RECOMPRA",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10102050221",
+      "label": "OTRAS CUENTAS POR COBRAR NO RELACIONADAS",
+      "level": 11,
+      "parent": "101020502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010206",
+      "label": "DOCUMENTOS Y CUENTAS POR COBRAR RELACIONADOS",
+      "level": 7,
+      "parent": "10102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "101020601",
+      "label": "POR COBRAR A ACCIONISTAS",
+      "level": 9,
+      "parent": "1010206",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "101020602",
+      "label": "POR COBRAR A COMPAÑÍAS RELACIONADAS",
+      "level": 9,
+      "parent": "1010206",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "101020603",
+      "label": "POR COBRAR A CLIENTES",
+      "level": 9,
+      "parent": "1010206",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "101020604",
+      "label": "OTRAS CUENTAS POR COBRAR RELACIONADAS",
+      "level": 9,
+      "parent": "1010206",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010207",
+      "label": "PROVISIÓN POR CUENTAS INCOBRABLES Y DETERIORO",
+      "level": 7,
+      "parent": "10102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10103",
+      "label": "INVENTARIOS",
+      "level": 5,
+      "parent": "101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010301",
+      "label": "INVENTARIOS DE MATERIA PRIMA",
+      "level": 7,
+      "parent": "10103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010302",
+      "label": "INVENTARIOS DE PRODUCTOS EN PROCESO",
+      "level": 7,
+      "parent": "10103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010303",
+      "label": "INVENTARIOS DE SUMINISTROS O MATERIALES A SER CONSUMIDOS EN EL PROCESO DE PRODUCCION",
+      "level": 7,
+      "parent": "10103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010304",
+      "label": "INVENTARIOS DE SUMINISTROS O MATERIALES A SER CONSUMIDOS EN LA PRESTACION DEL SERVICIO",
+      "level": 7,
+      "parent": "10103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010305",
+      "label": "INVENTARIOS DE PROD. TERM. Y MERCAD. EN ALMACÉN - PRODUCIDO POR LA COMPAÑÍA",
+      "level": 7,
+      "parent": "10103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010306",
+      "label": "INVENTARIOS DE PROD. TERM. Y MERCAD. EN ALMACÉN - COMPRADO A TERCEROS",
+      "level": 7,
+      "parent": "10103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010307",
+      "label": "MERCADERÍAS EN TRÁNSITO",
+      "level": 7,
+      "parent": "10103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010308",
+      "label": "OBRAS EN CONSTRUCCION",
+      "level": 7,
+      "parent": "10103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010309",
+      "label": "OBRAS TERMINADAS",
+      "level": 7,
+      "parent": "10103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010310",
+      "label": "MATERIALES O BIENES PARA LA CONSTRUCCION",
+      "level": 7,
+      "parent": "10103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010311",
+      "label": "INVENTARIOS REPUESTOS, HERRAMIENTAS Y ACCESORIOS",
+      "level": 7,
+      "parent": "10103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010312",
+      "label": "OTROS INVENTARIOS",
+      "level": 7,
+      "parent": "10103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010313",
+      "label": "(-) PROVISIÓN POR VALOR NETO DE REALIZACIÓN Y OTRAS PERDIDAS EN INVENTARIO",
+      "level": 7,
+      "parent": "10103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10104",
+      "label": "SERVICIOS Y OTROS PAGOS ANTICIPADOS",
+      "level": 5,
+      "parent": "101",
+      "sample_2025": 39258.82
+    },
+    {
+      "code": "1010401",
+      "label": "SEGUROS PAGADOS POR ANTICIPADO",
+      "level": 7,
+      "parent": "10104",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010402",
+      "label": "ARRIENDOS PAGADOS POR ANTICIPADO",
+      "level": 7,
+      "parent": "10104",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010403",
+      "label": "ANTICIPOS A PROVEEDORES",
+      "level": 7,
+      "parent": "10104",
+      "sample_2025": 39258.82
+    },
+    {
+      "code": "1010404",
+      "label": "OTROS ANTICIPOS ENTREGADOS",
+      "level": 7,
+      "parent": "10104",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10105",
+      "label": "ACTIVOS POR IMPUESTOS CORRIENTES",
+      "level": 5,
+      "parent": "101",
+      "sample_2025": 501.31
+    },
+    {
+      "code": "1010501",
+      "label": "CRÉDITO TRIBUTARIO A FAVOR DE LA EMPRESA (IVA)",
+      "level": 7,
+      "parent": "10105",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1010502",
+      "label": "CRÉDITO TRIBUTARIO A FAVOR DE LA EMPRESA ( I. R.)",
+      "level": 7,
+      "parent": "10105",
+      "sample_2025": 501.31
+    },
+    {
+      "code": "1010503",
+      "label": "ANTICIPO DE IMPUESTO A LA RENTA",
+      "level": 7,
+      "parent": "10105",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10106",
+      "label": "ACTIVOS CORRIENTES MANTENIDOS PARA LA VENTA Y OPERACIONES DISCONTINUADAS",
+      "level": 5,
+      "parent": "101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10107",
+      "label": "CONSTRUCCIONES EN PROCESO (NIC 11 Y SECC.23 PYMES)",
+      "level": 5,
+      "parent": "101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10108",
+      "label": "OTROS ACTIVOS CORRIENTES",
+      "level": 5,
+      "parent": "101",
+      "sample_2025": 1250.0
+    },
+    {
+      "code": "102",
+      "label": "ACTIVOS NO CORRIENTES",
+      "level": 3,
+      "parent": "1",
+      "sample_2025": 320401.23
+    },
+    {
+      "code": "10201",
+      "label": "PROPIEDAD, PLANTA Y EQUIPO",
+      "level": 5,
+      "parent": "102",
+      "sample_2025": 303040.19
+    },
+    {
+      "code": "1020101",
+      "label": "TERRENOS",
+      "level": 7,
+      "parent": "10201",
+      "sample_2025": 10414.94
+    },
+    {
+      "code": "1020102",
+      "label": "EDIFICIOS",
+      "level": 7,
+      "parent": "10201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020103",
+      "label": "CONSTRUCCIONES EN CURSO",
+      "level": 7,
+      "parent": "10201",
+      "sample_2025": 292625.25
+    },
+    {
+      "code": "1020104",
+      "label": "INSTALACIONES",
+      "level": 7,
+      "parent": "10201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020105",
+      "label": "MUEBLES Y ENSERES",
+      "level": 7,
+      "parent": "10201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020106",
+      "label": "MAQUINARIA Y EQUIPO",
+      "level": 7,
+      "parent": "10201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020107",
+      "label": "NAVES, AEREONAVES, BARCAZAS Y SIMILARES",
+      "level": 7,
+      "parent": "10201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020108",
+      "label": "EQUIPO DE COMPUTACIÓN",
+      "level": 7,
+      "parent": "10201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020109",
+      "label": "VEHÍCULOS, EQUIPOS DE TRASPORTE Y EQUIPO CAMINERO MÓVIL",
+      "level": 7,
+      "parent": "10201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020110",
+      "label": "OTROS PROPIEDADES, PLANTA Y EQUIPO",
+      "level": 7,
+      "parent": "10201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020111",
+      "label": "REPUESTOS Y HERRAMIENTAS",
+      "level": 7,
+      "parent": "10201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020112",
+      "label": "(-) DEPRECIACIÓN ACUMULADA PROPIEDADES, PLANTA Y EQUIPO",
+      "level": 7,
+      "parent": "10201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020113",
+      "label": "(-) DETERIORO ACUMULADO DE PROPIEDADES, PLANTA Y EQUIPO",
+      "level": 7,
+      "parent": "10201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020114",
+      "label": "ACTIVOS DE EXPLORACION Y EXPLOTACION",
+      "level": 7,
+      "parent": "10201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "102011401",
+      "label": "ACTIVOS DE EXPLORACION Y EXPLOTACION",
+      "level": 9,
+      "parent": "1020114",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "102011402",
+      "label": "(-) AMORTIZACION ACUMULADA DE ACTIVOS DE EXPLORACIÓN Y EXPLOTACIÓN",
+      "level": 9,
+      "parent": "1020114",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "102011403",
+      "label": "(-) DETERIORO ACUMULADO DE ACTIVOS DE EXPLORACIÓN Y EXPLOTACIÓN",
+      "level": 9,
+      "parent": "1020114",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10202",
+      "label": "PROPIEDADES DE INVERSIÓN",
+      "level": 5,
+      "parent": "102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020201",
+      "label": "TERRENOS",
+      "level": 7,
+      "parent": "10202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "102020101",
+      "label": "TERRENOS",
+      "level": 9,
+      "parent": "1020201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "102020102",
+      "label": "DERECHOS DE USO SOBRE TERRENOS SUBARRENDADOS",
+      "level": 9,
+      "parent": "1020201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020202",
+      "label": "EDIFICIOS",
+      "level": 7,
+      "parent": "10202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "102020201",
+      "label": "EDIFICIOS",
+      "level": 9,
+      "parent": "1020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "102020202",
+      "label": "DERECHOS DE USO SOBRE EDIFICIOS SUBARRENDADOS",
+      "level": 9,
+      "parent": "1020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020203",
+      "label": "(-) DEPRECIACION ACUMULADA DE PROPIEDADES DE INVERSIÓN",
+      "level": 7,
+      "parent": "10202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020204",
+      "label": "(-) DETERIORO ACUMULADO DE PROPIEDADES DE INVERSIÓN",
+      "level": 7,
+      "parent": "10202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10203",
+      "label": "ACTIVOS BIOLOGICOS",
+      "level": 5,
+      "parent": "102",
+      "sample_2025": 17350.0
+    },
+    {
+      "code": "1020301",
+      "label": "ANIMALES VIVOS EN CRECIMIENTO",
+      "level": 7,
+      "parent": "10203",
+      "sample_2025": 6200.0
+    },
+    {
+      "code": "1020302",
+      "label": "ANIMALES VIVOS EN PRODUCCION",
+      "level": 7,
+      "parent": "10203",
+      "sample_2025": 11150.0
+    },
+    {
+      "code": "1020303",
+      "label": "PLANTAS EN CRECIMIENTO",
+      "level": 7,
+      "parent": "10203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020304",
+      "label": "PLANTAS EN PRODUCCION",
+      "level": 7,
+      "parent": "10203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020305",
+      "label": "(-) DEPRECIACION ACUMULADA DE ACTIVOS BIOLÓGICOS",
+      "level": 7,
+      "parent": "10203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020306",
+      "label": "(-) DETERIORO ACUMULADO DE ACTIVOS BIOLOGÍCOS",
+      "level": 7,
+      "parent": "10203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10204",
+      "label": "ACTIVO INTANGIBLE",
+      "level": 5,
+      "parent": "102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020401",
+      "label": "PLUSVALÍAS",
+      "level": 7,
+      "parent": "10204",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020402",
+      "label": "MARCAS, PATENTES, DERECHOS DE LLAVE , CUOTAS PATRIMONIALES Y OTROS SIMILARES",
+      "level": 7,
+      "parent": "10204",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020403",
+      "label": "CONCESIONES Y LICENCIAS",
+      "level": 7,
+      "parent": "10204",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020404",
+      "label": "ACTIVOS DE EXPLORACION Y EXPLOTACION",
+      "level": 7,
+      "parent": "10204",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020405",
+      "label": "(-) AMORTIZACIÓN ACUMULADA DE ACTIVOS INTANGIBLE",
+      "level": 7,
+      "parent": "10204",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020406",
+      "label": "(-) DETERIORO ACUMULADO DE ACTIVO INTANGIBLE",
+      "level": 7,
+      "parent": "10204",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020407",
+      "label": "OTROS INTANGIBLES",
+      "level": 7,
+      "parent": "10204",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10205",
+      "label": "ACTIVOS POR IMPUESTOS DIFERIDOS",
+      "level": 5,
+      "parent": "102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10206",
+      "label": "ACTIVOS FINANCIEROS NO CORRIENTES",
+      "level": 5,
+      "parent": "102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020601",
+      "label": "ACTIVOS FINANCIEROS A VALOR RAZONABLE CON CAMBIOS EN OTRO RESULTADO INTEGRAL",
+      "level": 7,
+      "parent": "10206",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020602",
+      "label": "(-) PROVISION POR DETERIORO DE ACTIVOS FINANCIEROS A VALOR RAZONABLE CON CAMBIOS EN OTRO RESULTADO",
+      "level": 7,
+      "parent": "10206",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020603",
+      "label": "ACTIVOS FINANCIEROS A COSTO AMORTIZADO",
+      "level": 7,
+      "parent": "10206",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020604",
+      "label": "(-) PROVISIÓN POR DETERIORO DE ACTIVOS FINANCIEROS A COSTO AMORTIZADO",
+      "level": 7,
+      "parent": "10206",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020605",
+      "label": "ACTIVOS FINANCIEROS A VALOR RAZONABLE CON CAMBIOS EN RESULTADOS",
+      "level": 7,
+      "parent": "10206",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020606",
+      "label": "(-)PROVISIÓN POR DETERIORO DE ACTIVOS FINANCIEROS A VALOR RAZONABLE CON CAMBIOS EN RESULTADOS",
+      "level": 7,
+      "parent": "10206",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10207",
+      "label": "DERECHO DE USO POR ACTIVOS ARRENDADOS",
+      "level": 5,
+      "parent": "102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020701",
+      "label": "(-) DEPRECIACIÓN ACUMULADA DE ACTIVOS PROVENIENTES POR DERECHOS DE USO",
+      "level": 7,
+      "parent": "10207",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020702",
+      "label": "(-) DETERIORO ACUMULADO DE ACTIVOS PROVENIENTES POR DERECHOS DE USO",
+      "level": 7,
+      "parent": "10207",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020703",
+      "label": "DERECHO DE USO POR ACTIVOS ARRENDADOS",
+      "level": 7,
+      "parent": "10207",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10208",
+      "label": "OTROS ACTIVOS NO CORRIENTES",
+      "level": 5,
+      "parent": "102",
+      "sample_2025": 11.04
+    },
+    {
+      "code": "1020801",
+      "label": "DERECHOS FIDUCIARIOS",
+      "level": 7,
+      "parent": "10208",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020802",
+      "label": "DEPÓSITOS EN GARANTÍA",
+      "level": 7,
+      "parent": "10208",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020803",
+      "label": "DEPÓSITOS EN GARANTÍA POR OPERACIONES BURSÁTILES",
+      "level": 7,
+      "parent": "10208",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020805",
+      "label": "ACCIONES DEL DEPÓSITO CENTRALIZADO DE VALORES",
+      "level": 7,
+      "parent": "10208",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020806",
+      "label": "INVERSIONES SUBSIDIARIAS",
+      "level": 7,
+      "parent": "10208",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020807",
+      "label": "INVERSIONES ASOCIADAS",
+      "level": 7,
+      "parent": "10208",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020808",
+      "label": "INVERSIONES NEGOCIOS CONJUNTOS",
+      "level": 7,
+      "parent": "10208",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020809",
+      "label": "OTRAS INVERSIONES",
+      "level": 7,
+      "parent": "10208",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020810",
+      "label": "(-) PROVISIÓN VALUACIÓN DE INVERSIONES",
+      "level": 7,
+      "parent": "10208",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020811",
+      "label": "OTROS ACTIVOS NO CORRIENTES",
+      "level": 7,
+      "parent": "10208",
+      "sample_2025": 11.04
+    },
+    {
+      "code": "10209",
+      "label": "DOCUMENTOS Y CUENTAS POR COBRAR NO RELACIONADOS",
+      "level": 5,
+      "parent": "102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020901",
+      "label": "CUENTAS Y DOCUMENTOS A COBRAR A CLIENTES",
+      "level": 7,
+      "parent": "10209",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020902",
+      "label": "CUENTAS Y DOCUMENTOS A COBRAR A TERCEROS",
+      "level": 7,
+      "parent": "10209",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1020903",
+      "label": "OTRAS CUENTAS POR COBRAR NO RELACIONADAS",
+      "level": 7,
+      "parent": "10209",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "10210",
+      "label": "DOCUMENTOS Y CUENTAS POR COBRAR RELACIONADOS",
+      "level": 5,
+      "parent": "102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1021001",
+      "label": "POR COBRAR A ACCIONISTAS",
+      "level": 7,
+      "parent": "10210",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1021002",
+      "label": "POR COBRAR A COMPAÑÍAS RELACIONADAS",
+      "level": 7,
+      "parent": "10210",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1021003",
+      "label": "POR COBRAR A CLIENTES",
+      "level": 7,
+      "parent": "10210",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "1021004",
+      "label": "OTRAS CUENTAS POR COBRAR RELACIONADAS",
+      "level": 7,
+      "parent": "10210",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2",
+      "label": "PASIVO",
+      "level": 1,
+      "parent": "",
+      "sample_2025": 271283.06
+    },
+    {
+      "code": "201",
+      "label": "PASIVO CORRIENTE",
+      "level": 3,
+      "parent": "2",
+      "sample_2025": 17113.31
+    },
+    {
+      "code": "20101",
+      "label": "PASIVOS FINANCIEROS A VALOR RAZONABLE CON CAMBIOS EN RESULTADOS",
+      "level": 5,
+      "parent": "201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20102",
+      "label": "PASIVOS POR CONTRATOS DE ARRENDAMIENTO",
+      "level": 5,
+      "parent": "201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20103",
+      "label": "CUENTAS Y DOCUMENTOS POR PAGAR",
+      "level": 5,
+      "parent": "201",
+      "sample_2025": 17113.31
+    },
+    {
+      "code": "2010301",
+      "label": "LOCALES",
+      "level": 7,
+      "parent": "20103",
+      "sample_2025": 17113.31
+    },
+    {
+      "code": "201030101",
+      "label": "PRÉSTAMOS",
+      "level": 9,
+      "parent": "2010301",
+      "sample_2025": 14.69
+    },
+    {
+      "code": "201030102",
+      "label": "PROVEEDORES",
+      "level": 9,
+      "parent": "2010301",
+      "sample_2025": 17098.62
+    },
+    {
+      "code": "201030103",
+      "label": "OTRAS",
+      "level": 9,
+      "parent": "2010301",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010302",
+      "label": "DEL EXTERIOR",
+      "level": 7,
+      "parent": "20103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "201030201",
+      "label": "PRÉSTAMOS",
+      "level": 9,
+      "parent": "2010302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "201030202",
+      "label": "PROVEEDORES",
+      "level": 9,
+      "parent": "2010302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "201030203",
+      "label": "OTRAS",
+      "level": 9,
+      "parent": "2010302",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20104",
+      "label": "OBLIGACIONES CON INSTITUCIONES FINANCIERAS",
+      "level": 5,
+      "parent": "201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010401",
+      "label": "LOCALES",
+      "level": 7,
+      "parent": "20104",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010402",
+      "label": "DEL EXTERIOR",
+      "level": 7,
+      "parent": "20104",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20105",
+      "label": "PROVISIONES",
+      "level": 5,
+      "parent": "201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010501",
+      "label": "LOCALES",
+      "level": 7,
+      "parent": "20105",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010502",
+      "label": "DEL EXTERIOR",
+      "level": 7,
+      "parent": "20105",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20106",
+      "label": "PORCIÓN CORRIENTE DE VALORES EMITIDOS",
+      "level": 5,
+      "parent": "201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010601",
+      "label": "OBLIGACIONES",
+      "level": 7,
+      "parent": "20106",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010602",
+      "label": "PAPEL COMERCIAL",
+      "level": 7,
+      "parent": "20106",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010603",
+      "label": "VALORES DE TITULARIZACIÓN",
+      "level": 7,
+      "parent": "20106",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010604",
+      "label": "OTROS",
+      "level": 7,
+      "parent": "20106",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010605",
+      "label": "INTERESES POR PAGAR",
+      "level": 7,
+      "parent": "20106",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20107",
+      "label": "OTRAS OBLIGACIONES CORRIENTES",
+      "level": 5,
+      "parent": "201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010701",
+      "label": "CON LA ADMINISTRACIÓN TRIBUTARIA",
+      "level": 7,
+      "parent": "20107",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010702",
+      "label": "IMPUESTO A LA RENTA POR PAGAR DEL EJERCICIO",
+      "level": 7,
+      "parent": "20107",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010703",
+      "label": "CON EL IESS",
+      "level": 7,
+      "parent": "20107",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010704",
+      "label": "POR BENEFICIOS DE LEY A EMPLEADOS",
+      "level": 7,
+      "parent": "20107",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010705",
+      "label": "PARTICIPACIÓN TRABAJADORES POR PAGAR DEL EJERCICIO",
+      "level": 7,
+      "parent": "20107",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010706",
+      "label": "DIVIDENDOS POR PAGAR",
+      "level": 7,
+      "parent": "20107",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010707",
+      "label": "OTROS",
+      "level": 7,
+      "parent": "20107",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20108",
+      "label": "CUENTAS POR PAGAR A RELACIONADAS",
+      "level": 5,
+      "parent": "201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010801",
+      "label": "LOCALES",
+      "level": 7,
+      "parent": "20108",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "201080101",
+      "label": "PRÉSTAMOS DE ACCIONISTAS",
+      "level": 9,
+      "parent": "2010801",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "201080102",
+      "label": "PRÉSTAMOS DE COMPAÑÍAS RELACIONADAS",
+      "level": 9,
+      "parent": "2010801",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "201080103",
+      "label": "PROVEEDORES",
+      "level": 9,
+      "parent": "2010801",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "201080104",
+      "label": "OTROS",
+      "level": 9,
+      "parent": "2010801",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2010802",
+      "label": "DEL EXTERIOR",
+      "level": 7,
+      "parent": "20108",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "201080201",
+      "label": "PRÉSTAMOS DE ACCIONISTAS",
+      "level": 9,
+      "parent": "2010802",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "201080202",
+      "label": "PRÉSTAMOS DE COMPAÑÍAS RELACIONADAS",
+      "level": 9,
+      "parent": "2010802",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "201080203",
+      "label": "PROVEEDORES",
+      "level": 9,
+      "parent": "2010802",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "201080204",
+      "label": "OTROS",
+      "level": 9,
+      "parent": "2010802",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20109",
+      "label": "OTROS PASIVOS FINANCIEROS",
+      "level": 5,
+      "parent": "201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20110",
+      "label": "ANTICIPOS",
+      "level": 5,
+      "parent": "201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2011001",
+      "label": "ANTICIPOS DE CLIENTES",
+      "level": 7,
+      "parent": "20110",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2011002",
+      "label": "OTROS ANTICIPOS RECIBIDOS",
+      "level": 7,
+      "parent": "20110",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20111",
+      "label": "PASIVOS DIRECTAMENTE ASOCIADOS CON LOS ACTIVOS NO CORRIENTES Y OPERACIONES DISCONTINUADAS",
+      "level": 5,
+      "parent": "201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20112",
+      "label": "PORCION CORRIENTE DE PROVISIONES POR BENEFICIOS A EMPLEADOS",
+      "level": 5,
+      "parent": "201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2011201",
+      "label": "JUBILACION PATRONAL",
+      "level": 7,
+      "parent": "20112",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2011202",
+      "label": "OTROS BENEFICIOS PARA LOS EMPLEADOS",
+      "level": 7,
+      "parent": "20112",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20113",
+      "label": "OTROS PASIVOS CORRIENTES",
+      "level": 5,
+      "parent": "201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2011301",
+      "label": "COMISIONES POR PAGAR",
+      "level": 7,
+      "parent": "20113",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2011302",
+      "label": "POR OPERACIONES BURSÁTILES",
+      "level": 7,
+      "parent": "20113",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2011303",
+      "label": "POR CUSTODIA",
+      "level": 7,
+      "parent": "20113",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2011304",
+      "label": "POR ADMINISTRACIÓN",
+      "level": 7,
+      "parent": "20113",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2011305",
+      "label": "OTRAS COMISIONES",
+      "level": 7,
+      "parent": "20113",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2011306",
+      "label": "SANCIONES Y MULTAS",
+      "level": 7,
+      "parent": "20113",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2011307",
+      "label": "INDEMNIZACIONES",
+      "level": 7,
+      "parent": "20113",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2011308",
+      "label": "OBLIGACIONES JUDICIALES",
+      "level": 7,
+      "parent": "20113",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2011309",
+      "label": "ACREEDORES POR INTERMEDIACIÓN",
+      "level": 7,
+      "parent": "20113",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2011310",
+      "label": "OBLIGACIÓN POR COMPROMISO DE RECOMPRA",
+      "level": 7,
+      "parent": "20113",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2011311",
+      "label": "POR CONTRATOS DE UNDERWRITING",
+      "level": 7,
+      "parent": "20113",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2011312",
+      "label": "OTROS",
+      "level": 7,
+      "parent": "20113",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20114",
+      "label": "PASIVOS FINANCIEROS AL COSTO AMORTIZADO",
+      "level": 5,
+      "parent": "201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "202",
+      "label": "PASIVO NO CORRIENTE",
+      "level": 3,
+      "parent": "2",
+      "sample_2025": 254169.75
+    },
+    {
+      "code": "20201",
+      "label": "PASIVOS POR CONTRATOS DE ARRENDAMIENTO",
+      "level": 5,
+      "parent": "202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20202",
+      "label": "CUENTAS Y DOCUMENTOS POR PAGAR",
+      "level": 5,
+      "parent": "202",
+      "sample_2025": 254169.75
+    },
+    {
+      "code": "2020201",
+      "label": "LOCALES",
+      "level": 7,
+      "parent": "20202",
+      "sample_2025": 254169.75
+    },
+    {
+      "code": "202020101",
+      "label": "PRÉSTAMOS",
+      "level": 9,
+      "parent": "2020201",
+      "sample_2025": 254169.75
+    },
+    {
+      "code": "202020102",
+      "label": "PROVEEDORES",
+      "level": 9,
+      "parent": "2020201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "202020103",
+      "label": "OTRAS",
+      "level": 9,
+      "parent": "2020201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2020202",
+      "label": "DEL EXTERIOR",
+      "level": 7,
+      "parent": "20202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "202020201",
+      "label": "PRÉSTAMOS",
+      "level": 9,
+      "parent": "2020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "202020202",
+      "label": "PROVEEDORES",
+      "level": 9,
+      "parent": "2020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "202020203",
+      "label": "OTRAS",
+      "level": 9,
+      "parent": "2020202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20203",
+      "label": "OBLIGACIONES CON INSTITUCIONES FINANCIERAS",
+      "level": 5,
+      "parent": "202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2020301",
+      "label": "LOCALES",
+      "level": 7,
+      "parent": "20203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2020302",
+      "label": "DEL EXTERIOR",
+      "level": 7,
+      "parent": "20203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20204",
+      "label": "CUENTAS POR PAGAR A RELACIONADAS",
+      "level": 5,
+      "parent": "202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2020401",
+      "label": "LOCALES",
+      "level": 7,
+      "parent": "20204",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "202040101",
+      "label": "PRÉSTAMOS DE ACCIONISTAS",
+      "level": 9,
+      "parent": "2020401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "202040102",
+      "label": "PRÉSTAMOS DE COMPAÑÍAS RELACIONADAS",
+      "level": 9,
+      "parent": "2020401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "202040103",
+      "label": "PROVEEDORES",
+      "level": 9,
+      "parent": "2020401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "202040104",
+      "label": "OTROS",
+      "level": 9,
+      "parent": "2020401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2020402",
+      "label": "DEL EXTERIOR",
+      "level": 7,
+      "parent": "20204",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "202040201",
+      "label": "PRÉSTAMOS DE ACCIONISTAS",
+      "level": 9,
+      "parent": "2020402",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "202040202",
+      "label": "PRÉSTAMOS DE COMPAÑÍAS RELACIONADAS",
+      "level": 9,
+      "parent": "2020402",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "202040203",
+      "label": "PROVEEDORES",
+      "level": 9,
+      "parent": "2020402",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "202040204",
+      "label": "OTROS",
+      "level": 9,
+      "parent": "2020402",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20205",
+      "label": "PORCIÓN NO CORRIENTE DE VALORES EMITIDOS",
+      "level": 5,
+      "parent": "202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2020501",
+      "label": "OBLIGACIONES",
+      "level": 7,
+      "parent": "20205",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2020502",
+      "label": "PAPEL COMERCIAL",
+      "level": 7,
+      "parent": "20205",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2020503",
+      "label": "VALORES DE TITULARIZACIÓN",
+      "level": 7,
+      "parent": "20205",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2020504",
+      "label": "OTROS",
+      "level": 7,
+      "parent": "20205",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2020505",
+      "label": "INTERESES POR PAGAR",
+      "level": 7,
+      "parent": "20205",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20206",
+      "label": "ANTICIPOS",
+      "level": 5,
+      "parent": "202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2020601",
+      "label": "ANTICIPOS DE CLIENTES",
+      "level": 7,
+      "parent": "20206",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2020602",
+      "label": "OTROS ANTICIPOS RECIBIDOS",
+      "level": 7,
+      "parent": "20206",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20207",
+      "label": "PROVISIONES POR BENEFICIOS A EMPLEADOS",
+      "level": 5,
+      "parent": "202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2020701",
+      "label": "JUBILACION PATRONAL",
+      "level": 7,
+      "parent": "20207",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2020702",
+      "label": "OTROS BENEFICIOS NO CORRIENTES PARA LOS EMPLEADOS",
+      "level": 7,
+      "parent": "20207",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20208",
+      "label": "OTRAS PROVISIONES",
+      "level": 5,
+      "parent": "202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20209",
+      "label": "PASIVO DIFERIDO",
+      "level": 5,
+      "parent": "202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2020901",
+      "label": "INGRESOS DIFERIDOS",
+      "level": 7,
+      "parent": "20209",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "2020902",
+      "label": "PASIVOS POR IMPUESTOS DIFERIDOS",
+      "level": 7,
+      "parent": "20209",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "20210",
+      "label": "OTROS PASIVOS NO CORRIENTES",
+      "level": 5,
+      "parent": "202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "3",
+      "label": "PATRIMONIO NETO",
+      "level": 1,
+      "parent": "",
+      "sample_2025": 119392.39
+    },
+    {
+      "code": "30",
+      "label": "PATRIMONIO NETO ATRIBUIBLE A LOS PROPIETARIOS DE LA CONTROLADORA",
+      "level": 2,
+      "parent": "3",
+      "sample_2025": 119392.39
+    },
+    {
+      "code": "301",
+      "label": "CAPITAL",
+      "level": 3,
+      "parent": "30",
+      "sample_2025": 105000.0
+    },
+    {
+      "code": "30101",
+      "label": "CAPITAL SUSCRITO O ASIGNADO",
+      "level": 5,
+      "parent": "301",
+      "sample_2025": 105000.0
+    },
+    {
+      "code": "30102",
+      "label": "(-) CAPITAL SUSCRITO NO PAGADO, ACCIONES EN TESORERÍA",
+      "level": 5,
+      "parent": "301",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "30103",
+      "label": "FONDO PATRIMONIAL",
+      "level": 5,
+      "parent": "301",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "30104",
+      "label": "PATRIMONIO DE LOS NEGOCIOS FIDUCIARIOS",
+      "level": 5,
+      "parent": "301",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "30105",
+      "label": "PATRIMONIO DE LOS FONDOS DE INVERSIÓN",
+      "level": 5,
+      "parent": "301",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "3010501",
+      "label": "PATRIMONIO DEL FONDO ADMINISTRADO",
+      "level": 7,
+      "parent": "30105",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "3010502",
+      "label": "PATRIMONIO DEL FONDO COLECTIVO",
+      "level": 7,
+      "parent": "30105",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "302",
+      "label": "APORTES DE SOCIOS O ACCIONISTAS PARA FUTURA CAPITALIZACIÓN",
+      "level": 3,
+      "parent": "30",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "303",
+      "label": "PRIMA POR EMISIÓN PRIMARIA DE ACCIONES",
+      "level": 3,
+      "parent": "30",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "304",
+      "label": "RESERVAS",
+      "level": 3,
+      "parent": "30",
+      "sample_2025": 16413.98
+    },
+    {
+      "code": "30401",
+      "label": "RESERVA LEGAL",
+      "level": 5,
+      "parent": "304",
+      "sample_2025": 1669.68
+    },
+    {
+      "code": "30402",
+      "label": "RESERVAS FACULTATIVA Y ESTATUTARIA",
+      "level": 5,
+      "parent": "304",
+      "sample_2025": 14744.3
+    },
+    {
+      "code": "305",
+      "label": "OTROS RESULTADOS INTEGRALES",
+      "level": 3,
+      "parent": "30",
+      "sample_2025": 10000.0
+    },
+    {
+      "code": "30501",
+      "label": "SUPERAVIT DE ACTIVOS FINANCIEROS A VALOR RAZONABLE CON CAMBIOS EN OTRO RESULTADO INTEGRAL",
+      "level": 5,
+      "parent": "305",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "30502",
+      "label": "SUPERAVIT POR REVALUACIÓN DE PROPIEDADES, PLANTA Y EQUIPO",
+      "level": 5,
+      "parent": "305",
+      "sample_2025": 10000.0
+    },
+    {
+      "code": "30503",
+      "label": "SUPERAVIT POR REVALUACION DE ACTIVOS INTANGIBLES",
+      "level": 5,
+      "parent": "305",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "30504",
+      "label": "OTROS SUPERAVIT POR REVALUACION",
+      "level": 5,
+      "parent": "305",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "306",
+      "label": "RESULTADOS ACUMULADOS",
+      "level": 3,
+      "parent": "30",
+      "sample_2025": -21820.32
+    },
+    {
+      "code": "30601",
+      "label": "GANANCIAS ACUMULADAS",
+      "level": 5,
+      "parent": "306",
+      "sample_2025": 7470.86
+    },
+    {
+      "code": "30602",
+      "label": "(-) PÉRDIDAS ACUMULADAS",
+      "level": 5,
+      "parent": "306",
+      "sample_2025": -29292.2
+    },
+    {
+      "code": "30603",
+      "label": "RESULTADOS ACUMULADOS PROVENIENTES DE LA ADOPCION POR PRIMERA VEZ DE LAS NIIF",
+      "level": 5,
+      "parent": "306",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "30604",
+      "label": "RESERVA DE CAPITAL",
+      "level": 5,
+      "parent": "306",
+      "sample_2025": 1.02
+    },
+    {
+      "code": "30605",
+      "label": "RESERVA POR DONACIONES",
+      "level": 5,
+      "parent": "306",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "30606",
+      "label": "RESERVA POR VALUACIÓN",
+      "level": 5,
+      "parent": "306",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "30607",
+      "label": "SUPERÁVIT POR REVALUACIÓN DE INVERSIONES",
+      "level": 5,
+      "parent": "306",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "307",
+      "label": "RESULTADOS DEL EJERCICIO",
+      "level": 3,
+      "parent": "30",
+      "sample_2025": 9798.73
+    },
+    {
+      "code": "30701",
+      "label": "GANANCIA NETA DEL PERIODO",
+      "level": 5,
+      "parent": "307",
+      "sample_2025": 9798.73
+    },
+    {
+      "code": "30702",
+      "label": "(-) PÉRDIDA NETA DEL PERIODO",
+      "level": 5,
+      "parent": "307",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "31",
+      "label": "PARTICIPACIÓN CONTROLADORA",
+      "level": 2,
+      "parent": "3",
+      "sample_2025": 0.0
+    }
+  ]
+}

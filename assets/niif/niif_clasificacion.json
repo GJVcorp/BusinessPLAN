@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "descripcion": "Reglas de clasificación de las líneas del plan hacia las cuentas del formulario NIIF de la Superintendencia de Compañías (SCVS). La primera regla cuya palabra clave aparezca en el nombre gana. Los códigos deben existir en supercias_catalogo_esf.json o supercias_catalogo_eri.json.",
+  "productos": {
+    "reglas": [
+      { "palabras": ["servicio", "asesor", "consultor", "mantenimiento", "instalacion", "instalación", "capacitacion", "capacitación", "suscripcion", "suscripción"], "naturaleza": "servicio" }
+    ],
+    "por_defecto": "bien",
+    "nota": "La naturaleza 'bien' se reporta en 40101 VENTA DE BIENES; 'servicio' en 4010204 OTROS (detalle de 40102 PRESTACION DE SERVICIOS)."
+  },
+  "inversiones": {
+    "reglas": [
+      { "palabras": ["terreno", "terrenos"], "niif_code": "1020101", "clase": "terrenos" },
+      { "palabras": ["edificio", "galpon", "galpón", "inmueble"], "niif_code": "1020102", "clase": "edificios" },
+      { "palabras": ["instalacion", "instalación", "montaje", "electromecanica", "electromecánica", "subestacion", "subestación"], "niif_code": "1020104", "clase": "instalaciones" },
+      { "palabras": ["vehiculo", "vehículo", "camion", "camión", "camioneta", "furgoneta"], "niif_code": "1020109", "clase": "vehiculos" },
+      { "palabras": ["balanza", "transpaleta", "logistica", "logística", "epp", "estanteria", "estantería"], "niif_code": "1020110", "clase": "otros_ppe" },
+      { "palabras": ["tecnologia", "tecnología", "comput", "software", "mueble", "enser", "oficina"], "niif_code": "1020108", "clase": "equipo_computo" },
+      { "palabras": ["repuesto", "cuchilla", "herramienta", "stock inicial"], "niif_code": "1020111", "clase": "repuestos" },
+      { "palabras": ["licencia", "permiso", "marca", "patente", "senadi", "constitucion", "constitución", "registro", "ambiental", "maate"], "niif_code": "1020403", "clase": "intangible" },
+      { "palabras": ["maquina", "máquina", "extrusora", "inyectora", "molde", "peletizadora", "lavadora", "selladora", "molino", "aglutinadora", "compresor", "soldadura", "corte", "traccion", "tracción", "equipo", "tanque"], "niif_code": "1020106", "clase": "maquinaria" }
+    ],
+    "por_defecto": { "niif_code": "1020110", "clase": "otros_ppe" },
+    "nota": "Una misma línea puede mezclar rubros (por ejemplo terreno y galpón en un solo importe); sepárelos en la tabla de inversiones si necesita esa precisión."
+  },
+  "gastos": {
+    "reglas": [
+      { "palabras": ["marketing", "publicidad", "prospeccion", "prospección", "viatico", "viático", "comision", "comisión"], "niif_code": "5020111" },
+      { "palabras": ["combustible"], "niif_code": "5020112" },
+      { "palabras": ["internet", "telecom", "fibra", "telefono", "teléfono", "celular"], "niif_code": "5020218" },
+      { "palabras": ["energia", "energía", "electric", "eléctric", "agua", "luz"], "niif_code": "5020218" },
+      { "palabras": ["transporte", "flete", "encomienda"], "niif_code": "5020115" },
+      { "palabras": ["seguro", "poliza", "póliza"], "niif_code": "5020214" },
+      { "palabras": ["arrendamiento", "alquiler", "renta"], "niif_code": "5020209" },
+      { "palabras": ["mantenimiento", "reparacion", "reparación", "repuesto"], "niif_code": "5020208" },
+      { "palabras": ["asesoria", "asesoría", "contable", "legal", "notario", "auditor", "abogado"], "niif_code": "5020205" },
+      { "palabras": ["impuesto", "contribucion", "contribución", "patente", "municipal", "tasa"], "niif_code": "5020220" },
+      { "palabras": ["suministro", "material", "papeleria", "papelería", "limpieza"], "niif_code": "5020228" }
+    ],
+    "por_defecto": "5020229",
+    "nota": "Todo gasto operativo se reporta como gasto de venta (50201) o administrativo (50202) según la cuenta asignada."
+  }
+}

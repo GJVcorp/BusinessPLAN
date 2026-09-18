@@ -1,35 +1,93 @@
 """
 Módulo de Auditoría de Inteligencia Artificial para GJVcorp Business Plan.
-Procesa el análisis financiero determinista mediante modelos LLM gratuitos (Gemini 2.5 Flash, Llama 3.1, Gemma 2)
-con Rate Limiting (5 ejecuciones/min), Prompting Oculto y respuesta estructurada en 3 bloques.
+
+Las llamadas se delegan en `ai_providers`, que aplica la política del proyecto: **solo modelos
+libres, remotos y sin tarjeta de crédito**. La cadena de respaldo recorre los proveedores
+configurados y, si ninguno responde, devuelve un dictamen determinista local.
 """
 
-import os
 import json
-import time
-import requests
-from typing import Dict, Any, List
+import os
+import re
+from typing import Any, Dict, List
+
+import ai_providers
+
+# Títulos de las secciones narrativas del plan (los mismos que usa la interfaz).
+SECTION_TITLES = (
+    "Resumen Ejecutivo",
+    "Descripción de la Empresa y Equipo Operativo",
+    "Análisis de Mercado y Competencia",
+    "Productos o Servicios",
+    "Estrategia de Marketing y Ventas",
+    "Plan de Operaciones y Logística",
+    "Proyecciones Financieras",
+)
+
+# Etiqueta del dictamen determinista que se emite cuando ningún proveedor responde.
+LOCAL_MODEL_LABEL = "respaldo local determinista"
+
+# Los modelos gratuitos intercalan a veces espacios "exóticos": estrecho sin salto (U+202F) entre
+# cifra y unidad —"USD 204,500", "25 %"—, duro (U+00A0), fino (U+2009) o de ancho cero (U+200B).
+# Consecuencias reales medidas en el informe del usuario:
+#   * En la interfaz, el párrafo se justifica y el navegador no puede partir la línea por un espacio
+#     sin salto: la línea anterior se estira con huecos enormes y el resto se ve como un bloque
+#     apretado que desborda el recuadro.
+#   * En el PDF, esos caracteres no existen en las fuentes base y `latin-1` los sustituye por "?".
+# Se normalizan al entrar, antes de que el texto llegue a la interfaz o a cualquier entregable.
+ESPACIOS_EXOTICOS = {
+    0x00A0: " ",  # espacio duro
+    0x1680: " ",
+    0x2000: " ",
+    0x2001: " ",
+    0x2002: " ",
+    0x2003: " ",
+    0x2004: " ",
+    0x2005: " ",
+    0x2006: " ",
+    0x2007: " ",
+    0x2008: " ",
+    0x2009: " ",  # espacio fino
+    0x200A: " ",  # espacio capilar
+    0x2028: "\n",  # separador de línea
+    0x2029: "\n",  # separador de párrafo
+    0x202F: " ",  # estrecho sin salto
+    0x205F: " ",  # matemático de medio espacio
+    0x3000: " ",  # ideográfico
+    0x200B: "",  # ancho cero
+    0x200C: "",
+    0x200D: "",
+    0x2060: "",
+    0xFEFF: "",  # marca de orden de bytes
+}
+_TABLA_ESPACIOS = str.maketrans({chr(codigo): reemplazo for codigo, reemplazo in ESPACIOS_EXOTICOS.items()})
 
 
-GEMINI_MODEL_NAME = "gemini-2.5-flash"
+def normalizar_espacios(texto: Any) -> str:
+    """Convierte espacios exóticos en espacios normales y compacta los repetidos.
 
-# Cargar .env si existe
-ENV_FILE = os.path.join(os.path.dirname(__file__), ".env")
-if os.path.exists(ENV_FILE):
-    try:
-        with open(ENV_FILE, "r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if line and not line.startswith("#") and "=" in line:
-                    k, v = line.split("=", 1)
-                    os.environ.setdefault(k.strip(), v.strip().strip("'\""))
-    except Exception:
-        pass
+    Se aplica a todo texto generado por un modelo antes de mostrarlo o exportarlo, de modo que
+    la justificación de párrafos y los PDF no dependan de los hábitos tipográficos del proveedor.
+    """
+    if texto is None:
+        return ""
+    limpio = str(texto).translate(_TABLA_ESPACIOS)
+    limpio = limpio.replace("\r\n", "\n").replace("\r", "\n")
+    limpio = re.sub(r"[ \t]{2,}", " ", limpio)
+    return "\n".join(linea.strip() for linea in limpio.split("\n")).strip()
 
-# Rate Limiter en memoria (Máximo 5 llamadas por minuto por sesión/IP)
-_RATE_LIMIT_TIMESTAMPS: List[float] = []
-MAX_REQUESTS_PER_MINUTE = 5
-WINDOW_SECONDS = 60.0
+
+def _normalizar_auditoria(resultado: Dict[str, Any]) -> Dict[str, Any]:
+    """Normaliza los campos narrativos de un resultado de auditoría (remoto o local)."""
+    for clave in ("fortalezas", "riesgos", "recomendaciones"):
+        valor = resultado.get(clave)
+        if isinstance(valor, list):
+            resultado[clave] = [normalizar_espacios(v) for v in valor if str(v).strip()]
+        elif isinstance(valor, str):
+            resultado[clave] = normalizar_espacios(valor)
+    if "opinion_consultor" in resultado:
+        resultado["opinion_consultor"] = normalizar_espacios(resultado["opinion_consultor"])
+    return resultado
 
 SYSTEM_AUDIT_PROMPT_TEMPLATE = """
 Eres un Consultor Senior de Estrategia de Negocios y Director de Inversiones con amplia experiencia en Ecuador y América Latina.
@@ -77,24 +135,129 @@ REGLAS DE FORMATO GENERAL:
 DATOS DEL PLAN DE NEGOCIOS GLOBAL:
 """
 
-def check_rate_limit() -> tuple[bool, str]:
-    """Verifica el middleware de limitación de tasa (5 ejecuciones por minuto)."""
-    global _RATE_LIMIT_TIMESTAMPS
-    now = time.time()
-    _RATE_LIMIT_TIMESTAMPS = [ts for ts in _RATE_LIMIT_TIMESTAMPS if now - ts < WINDOW_SECONDS]
-    
-    if len(_RATE_LIMIT_TIMESTAMPS) >= MAX_REQUESTS_PER_MINUTE:
-        wait_time = int(WINDOW_SECONDS - (now - _RATE_LIMIT_TIMESTAMPS[0])) + 1
-        return False, f"Límite de tasa alcanzado (máximo 5 análisis por minuto). Por favor espere {wait_time} segundos."
-    
-    _RATE_LIMIT_TIMESTAMPS.append(now)
-    return True, ""
+LIMITE_CARACTERES_PLAN = int(os.environ.get("AI_LIMITE_CARACTERES_PLAN", "6000") or 6000)
 
 
-def _local_fallback_audit(draft_json: Dict[str, Any], assistant_choice: str = "Gemini 2.5 Flash") -> Dict[str, Any]:
+def _recorte(valor: object, limite: int) -> str:
+    texto = str(valor or "").strip().replace("\n", " ")
+    return texto[:limite] + "…" if len(texto) > limite else texto
+
+
+def _tabla(draft_json: Dict[str, Any], clave: str, campos: tuple[str, ...], maximo: int) -> list:
+    """Filas resumidas de una tabla del borrador, con solo los campos relevantes."""
+    tabla = (draft_json.get("tables") or {}).get(clave) or {}
+    filas = tabla.get("records") or []
+    resumen = []
+    for fila in filas[:maximo]:
+        if not isinstance(fila, dict):
+            continue
+        resumen.append({campo: fila.get(campo) for campo in campos if campo in fila})
+    return resumen
+
+
+def compactar_plan(draft_json: Dict[str, Any], limite: int | None = None) -> Dict[str, Any]:
+    """Resumen del plan que cabe en los límites gratuitos de los proveedores.
+
+    Se envían las cifras clave y extractos breves, no el plan completo: los proveedores gratuitos
+    rechazan peticiones grandes (Groq responde 413 y su ventana es de 8.000 tokens por minuto).
+    Las tablas se limitan en número de filas y las secciones narrativas se recortan.
     """
-    Motor local determinista de auditoría de respaldo adaptado por modelo de asistente.
-    Genera diagnósticos diferenciados según la perspectiva del asistente (Gemini, Llama o Gemma).
+    presupuesto = LIMITE_CARACTERES_PLAN if limite is None else limite
+    productos = _tabla(
+        draft_json,
+        "products_df",
+        ("Línea", "Unidad de medida", "Cant. Esperada", "Precio Esperado",
+         "Costo variable unitario", "Crecimiento anual %"),
+        6,
+    )
+    equipo = _tabla(draft_json, "team_df", ("Rol", "Personas", "Salario base mensual"), 8)
+    gastos = _tabla(draft_json, "expenses_df", ("Gasto", "Monto mensual"), 8)
+    inversiones = _tabla(draft_json, "investments_df", ("Concepto", "Importe"), 10)
+
+    secciones: Dict[str, str] = {}
+    for titulo in SECTION_TITLES[:3]:
+        contenido = draft_json.get(f"section_{SECTION_TITLES.index(titulo) + 1}")
+        if contenido:
+            secciones[_recorte(titulo, 40)] = _recorte(contenido, 220)
+
+    resumen: Dict[str, Any] = {
+        "empresa": draft_json.get("company_name"),
+        "estructura_legal": draft_json.get("legal_structure"),
+        "mercado": draft_json.get("geographic_scope"),
+        "cliente_objetivo": draft_json.get("customer_focus"),
+        "proposito": _recorte(draft_json.get("purpose_statement"), 180),
+        "horizonte_anios": draft_json.get("years"),
+        "prestamo": draft_json.get("loan_amount"),
+        "tasa_interes_pct": draft_json.get("annual_interest_rate_pct"),
+        "tasa_descuento_pct": draft_json.get("annual_discount_rate_pct"),
+        "impuesto_pct": draft_json.get("income_tax_rate_pct"),
+        "dias_cobro": draft_json.get("collection_days"),
+        "dias_inventario": draft_json.get("inventory_days"),
+        "dias_pago": draft_json.get("payable_days"),
+        "regimen_laboral": draft_json.get("labor_regime"),
+        "indicadores": {
+            clave: draft_json.get(clave)
+            for clave in ("base_revenue", "base_ebitda", "base_npv", "base_irr",
+                          "base_payback", "base_equity")
+            if draft_json.get(clave) is not None
+        },
+        "lineas": productos,
+        "equipo": equipo,
+        "gastos": gastos,
+        "inversiones": inversiones,
+        "secciones": secciones,
+    }
+
+    # Ajuste fino: si aún no cabe, se recortan primero las narrativas y luego las listas.
+    def tamano(datos: Dict[str, Any]) -> int:
+        return len(json.dumps(datos, ensure_ascii=False))
+
+    while tamano(resumen) > presupuesto and resumen["secciones"]:
+        resumen["secciones"] = dict(list(resumen["secciones"].items())[:-1])
+    for clave in ("inversiones", "gastos", "equipo", "lineas"):
+        while tamano(resumen) > presupuesto and resumen[clave]:
+            resumen[clave] = resumen[clave][:-1]
+    return resumen
+
+
+def _voice_for_family(family: str) -> str:
+    """Voz editorial del respaldo local según la familia del modelo elegido."""
+    if family in {"llama", "kimi"}:
+        return "gobernanza"
+    if family in {"gemma", "phi"}:
+        return "lean"
+    return "cuantitativo"
+
+
+def _family_for(model_id: str) -> str:
+    """Familia del modelo según el catálogo; cadena vacía si no se reconoce."""
+    try:
+        modelo = ai_providers.load_catalog().models.get(model_id)
+    except (OSError, ValueError):
+        return ""
+    return modelo.family if modelo else ""
+
+
+def _extract_json(text: str) -> Dict[str, Any]:
+    """Extrae el objeto JSON de una respuesta, tolerando vallas de código."""
+    limpio = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.MULTILINE).strip()
+    try:
+        return json.loads(limpio)
+    except json.JSONDecodeError:
+        inicio = limpio.find("{")
+        fin = limpio.rfind("}")
+        if inicio < 0 or fin <= inicio:
+            raise
+        return json.loads(limpio[inicio : fin + 1])
+
+
+def _local_fallback_audit(draft_json: Dict[str, Any], voice: str = "cuantitativo") -> Dict[str, Any]:
+    """
+    Motor local determinista de auditoría de respaldo.
+
+    Mantiene tres voces editoriales (gobernanza, lean y cuantitativa) para que el texto de respaldo
+    se adapte al tipo de análisis, pero **no atribuye el contenido a ningún modelo remoto**: el
+    dictamen lo producen las reglas del sistema.
     """
     company = draft_json.get("company_name", "el plan").strip() or "su empresa"
     revenue = draft_json.get("base_revenue", 0.0)
@@ -114,7 +277,7 @@ def _local_fallback_audit(draft_json: Dict[str, Any], assistant_choice: str = "G
         
     scope = draft_json.get("geographic_scope", "Ecuador y la región")
     
-    if "llama" in assistant_choice.lower():
+    if voice == "gobernanza":
         # Llama 3.1: Diagnóstico Autónomo de Gobernanza, Riesgo Estructural y Viabilidad
         fortalezas = [
             f"Solidez Patrimonial Inicial: Aporte propio de ${equity:,.2f} que otorga un respaldo de capital superior al endeudamiento bancario.",
@@ -135,7 +298,7 @@ def _local_fallback_audit(draft_json: Dict[str, Any], assistant_choice: str = "G
             "Contratos a Largo Plazo con Proveedores: Asegurar precios estables de suministros clave mediante acuerdos estratégicos."
         ]
         opinion_text = (
-            f"Desde la perspectiva estratégica y de gobernanza empresarial de Llama 3.1, el Plan de Negocios para {company} exhibe una estructura "
+            f"Desde la perspectiva estratégica y de gobernanza empresarial del motor determinista local, el Plan de Negocios para {company} exhibe una estructura "
             f"institucional bien fundamentada para competir en {scope}. Al contrastar las proyecciones globales con los estándares internacionales de "
             f"gestión de riesgos en América Latina, el proyecto demuestra prudencia en la asignación de recursos y un compromiso evidente con el cumplimiento laboral del IESS.\n\n"
             f"Las cifras financieras principales, incluyendo un Valor Actual Neto (VAN) de ${npv:,.2f} y una Tasa Interna de Retorno (TIR) del {irr*100:.1f}%, "
@@ -146,7 +309,7 @@ def _local_fallback_audit(draft_json: Dict[str, Any], assistant_choice: str = "G
             f"salud del flujo de caja y lidere con la convicción de que este plan constituye una hoja de ruta madura para generar valor perdurable."
         )
         
-    elif "gemma" in assistant_choice.lower():
+    elif voice == "lean":
         # Gemma 2: Diagnóstico Autónomo de Agilidad Comercial, Ejecución Lean y Escalabilidad
         fortalezas = [
             f"Alta Capacidad de Captura Comercial: {len(products)} líneas con potencial de penetración rápida e ingresos proyectados de ${revenue:,.2f}.",
@@ -166,7 +329,7 @@ def _local_fallback_audit(draft_json: Dict[str, Any], assistant_choice: str = "G
             "Optimización Lean de Costos Directos: Revisar mensualmente la rentabilidad por línea de producto para priorizar las de mayor margen."
         ]
         opinion_text = (
-            f"El análisis de ejecución Lean y velocidad de mercado impulsado por Gemma 2 revela que el Plan de Negocios para {company} posee un modelo altamente ágil "
+            f"El análisis de ejecución Lean y velocidad de mercado impulsado por el motor determinista local revela que el Plan de Negocios para {company} posee un modelo altamente ágil "
             f"adaptado a las dinámicas cambiantes de {scope}. Al validar la propuesta frente a las tendencias de consumo y digitalización disponibles en internet, "
             f"la compañía destaca por su capacidad para responder con rapidez a las oportunidades comerciales sin arrastrar estructuras burocráticas pesadas.\n\n"
             f"Con ingresos base proyectados de ${revenue:,.2f} y una TIR sobresaliente del {irr*100:.1f}%, las proyecciones numéricas comprueban que el "
@@ -197,7 +360,7 @@ def _local_fallback_audit(draft_json: Dict[str, Any], assistant_choice: str = "G
             "Optimización de Costos Variables: Negociar descuentos por volumen en materias primas e insumos directos."
         ]
         opinion_text = (
-            f"El diagnóstico cuantitativo analítico de Gemini 2.5 Flash para {company} evidencia un plan riguroso y técnicamente consistente "
+            f"El diagnóstico cuantitativo analítico del motor determinista local para {company} evidencia un plan riguroso y técnicamente consistente "
             f"diseñado para el entorno macroeconómico de {scope}. Al contrastar las proyecciones del modelo con la información de mercado e indicadores "
             f"sectoriales actuales, la propuesta sobresale por la solidez de sus algoritmos de proyección de ingresos de ${revenue:,.2f} y su estricto "
             f"cumplimiento de las variables tributarias y laborales del Ecuador.\n\n"
@@ -217,110 +380,91 @@ def _local_fallback_audit(draft_json: Dict[str, Any], assistant_choice: str = "G
     }
 
 
-def call_gemini_api(prompt_text: str, api_key: str, *, response_mime_type: str | None = "application/json") -> str:
-    """Invoca la API pública de Google Gemini 2.5 Flash."""
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL_NAME}:generateContent?key={api_key}"
-    headers = {"Content-Type": "application/json"}
-    generation_config: Dict[str, Any] = {"temperature": 0.2}
-    if response_mime_type:
-        generation_config["responseMimeType"] = response_mime_type
-    payload = {
-        "contents": [{"parts": [{"text": prompt_text}]}],
-        "generationConfig": generation_config,
-    }
-    resp = requests.post(url, headers=headers, json=payload, timeout=25)
-    resp.raise_for_status()
-    data = resp.json()
-    return data["candidates"][0]["content"]["parts"][0]["text"]
-
-
-def call_groq_api(prompt_text: str, api_key: str, model_name: str = "llama-3.1-70b-versatile") -> str:
-    """Invoca la API de Groq Cloud para Llama 3.1 o Gemma 2."""
-    url = "https://api.groq.com/openai/v1/chat/completions"
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json"
-    }
-    payload = {
-        "model": model_name,
-        "messages": [{"role": "user", "content": prompt_text}],
-        "temperature": 0.2,
-        "response_format": {"type": "json_object"}
-    }
-    resp = requests.post(url, headers=headers, json=payload, timeout=25)
-    resp.raise_for_status()
-    data = resp.json()
-    return data["choices"][0]["message"]["content"]
-
-
-def run_ai_audit(draft_json: Dict[str, Any], assistant_choice: str = "Gemini 2.5 Flash") -> Dict[str, Any]:
+def run_ai_audit(
+    draft_json: Dict[str, Any],
+    model_id: str = "auto",
+    assistant_choice: str | None = None,
+    usuario: str = "",
+) -> Dict[str, Any]:
     """
-    Controlador Principal de Auditoría de IA.
-    Enruta la petición al asistente seleccionado, aplica rate limiting y formatea la salida estructurada.
+    Controlador principal de la auditoría de IA.
+
+    `model_id` acepta un identificador del catálogo o "auto" (cadena completa). Se mantiene
+    `assistant_choice` solo por compatibilidad con llamadas antiguas.
     """
-    allowed, msg = check_rate_limit()
+    if assistant_choice and (not model_id or model_id == "auto"):
+        model_id = assistant_choice
+    model_id = ai_providers.legacy_model_id(model_id) if model_id else "auto"
+
+    allowed, msg = ai_providers.check_session_rate_limit()
     if not allowed:
-        return {"error": msg}
+        fallback = _local_fallback_audit(draft_json, voice=_voice_for_family(_family_for(model_id)))
+        fallback["metadata"] = {
+            "source": "fallback_local",
+            "model": LOCAL_MODEL_LABEL,
+            "model_label": LOCAL_MODEL_LABEL,
+            "provider": "reglas del sistema",
+            "free": True,
+        }
+        fallback["warning"] = msg
+        return _normalizar_auditoria(fallback)
 
-    json_str = json.dumps(draft_json, ensure_ascii=False, indent=2)
-    full_prompt = SYSTEM_AUDIT_PROMPT_TEMPLATE + f"\n[ASISTENTE SELECCIONADO: {assistant_choice}]\n" + json_str
+    resumen = compactar_plan(draft_json)
+    mensajes = [
+        {"role": "system", "content": SYSTEM_AUDIT_PROMPT_TEMPLATE},
+        {"role": "user", "content": json.dumps(resumen, ensure_ascii=False, indent=2)},
+    ]
+    remoto = ai_providers.chat_with_fallback(
+        "audit",
+        mensajes,
+        model_id=model_id,
+        json_mode=True,
+        usuario=usuario,
+        timeout=ai_providers.TIMEOUT_AUDITORIA,
+    )
 
-    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
-
-    try:
-        import streamlit as st
-        if not gemini_key:
-            gemini_key = st.secrets.get("GEMINI_API_KEY", "").strip()
-        if not groq_key:
-            groq_key = st.secrets.get("GROQ_API_KEY", "").strip()
-    except Exception:
-        pass
-
-    raw_response = None
     provider_error = ""
-    try:
-        if assistant_choice == "Gemini 2.5 Flash" and gemini_key:
-            raw_response = call_gemini_api(full_prompt, gemini_key)
-        elif assistant_choice == "Llama 3.1" and groq_key:
-            raw_response = call_groq_api(full_prompt, groq_key, model_name="llama-3.1-70b-versatile")
-        elif assistant_choice == "Gemma 2" and (groq_key or gemini_key):
-            if groq_key:
-                raw_response = call_groq_api(full_prompt, groq_key, model_name="gemma2-9b-it")
-            else:
-                raw_response = call_gemini_api(full_prompt, gemini_key)
-    except Exception as exc:
-        provider_error = "Error HTTP del proveedor." if isinstance(exc, requests.HTTPError) else "No se pudo completar la consulta al proveedor."
-
-    if raw_response:
+    if remoto.text:
         try:
-            parsed = json.loads(raw_response)
-            if isinstance(parsed, dict) and "fortalezas" in parsed and "riesgos" in parsed:
+            parsed = _extract_json(remoto.text)
+            if isinstance(parsed, dict) and {"fortalezas", "riesgos"} <= set(parsed):
+                parsed.setdefault("recomendaciones", [])
+                parsed.setdefault("opinion_consultor", "")
                 parsed.setdefault("metadata", {})
                 parsed["metadata"].update(
                     {
                         "source": "ai",
-                        "assistant": assistant_choice,
-                        "model": GEMINI_MODEL_NAME if assistant_choice == "Gemini 2.5 Flash" else assistant_choice,
+                        "model": remoto.model_id,
+                        "model_label": remoto.model_label,
+                        "provider": remoto.provider_label,
+                        "free": True,
                     }
                 )
-                return parsed
-        except Exception as exc:
+                return _normalizar_auditoria(parsed)
             provider_error = "Respuesta no válida del proveedor."
+        except (json.JSONDecodeError, TypeError, ValueError):
+            provider_error = "Respuesta no válida del proveedor."
+    else:
+        provider_error = remoto.error or "Sin respuesta del proveedor."
 
-    fallback = _local_fallback_audit(draft_json, assistant_choice=assistant_choice)
+    fallback = _local_fallback_audit(draft_json, voice=_voice_for_family(_family_for(model_id)))
     fallback["metadata"] = {
         "source": "fallback_local",
-        "assistant": assistant_choice,
-        "model": GEMINI_MODEL_NAME if assistant_choice == "Gemini 2.5 Flash" else assistant_choice,
+        "model": LOCAL_MODEL_LABEL,
+        "model_label": LOCAL_MODEL_LABEL,
+        "provider": "reglas del sistema",
+        "free": True,
+        "attempts": list(remoto.attempts),
     }
-    if provider_error:
-        fallback["warning"] = f"No se pudo obtener respuesta del proveedor y se usó el respaldo local: {provider_error}"
-    elif assistant_choice == "Gemini 2.5 Flash" and not gemini_key:
-        fallback["warning"] = "No se configuró GEMINI_API_KEY; se usó el respaldo local."
-    elif assistant_choice in {"Llama 3.1", "Gemma 2"} and not (groq_key or gemini_key):
-        fallback["warning"] = "No se configuró una clave compatible del proveedor; se usó el respaldo local."
-    return fallback
+    if ai_providers.has_any_configured_provider():
+        # Aviso breve: el detalle por proveedor queda en el desplegable y en metadata["attempts"].
+        fallback["warning"] = (
+            "No se pudo obtener respuesta del proveedor y se usó el respaldo local. "
+            f"({len(remoto.attempts)} proveedores consultados; {remoto.attempts[0] if remoto.attempts else 'sin detalle'})"
+        )
+    else:
+        fallback["warning"] = ai_providers.configuration_help()
+    return _normalizar_auditoria(fallback)
 
 
 def _monte_carlo_verdict(succ_prob: float, p50_npv: float, p10_npv: float, p50_irr: float) -> Dict[str, str]:
@@ -347,9 +491,17 @@ def _monte_carlo_verdict(succ_prob: float, p50_npv: float, p10_npv: float, p50_i
 
 
 def generate_monte_carlo_interpretation(
-    mc_metrics: Dict[str, Any], company_name: str = "GJVrecycle S.A."
-) -> Dict[str, str]:
-    """Genera una interpretación ejecutiva bancaria en 3 secciones a partir de la simulación estocástica de Montecarlo."""
+    mc_metrics: Dict[str, Any],
+    company_name: str = "GJVrecycle S.A.",
+    model_id: str = "auto",
+    usuario: str = "",
+    solo_local: bool = False,
+) -> Dict[str, Any]:
+    """Genera una interpretación ejecutiva bancaria en 3 secciones.
+
+    Con `solo_local=True` no se consulta ningún proveedor: devuelve el dictamen determinista de
+    inmediato. Es lo que usa la interfaz por omisión, porque consultar cuesta red, cuota y tiempo.
+    """
     succ_prob = float(mc_metrics.get("success_probability", 0.0))
     p50_npv = float(mc_metrics.get("p50_npv", 0.0))
     p10_npv = float(mc_metrics.get("p10_npv", 0.0))
@@ -367,7 +519,7 @@ def generate_monte_carlo_interpretation(
         "Evalúa los datos cuantitativos provistos por este simulador de Montecarlo de un plan de negocios en Ecuador. "
         "Redacta de forma directa e inmediata una interpretación ejecutiva de nivel bancario dividida exactamente en tres secciones estructuradas en español: "
         "1) Indicadores Clave de Riesgo (interpretando las tarjetas superiores, probabilidad de ganancia y VaR 95%), "
-        "2) Análisis de la Campana de Gauss y Escenarios (explicando la distribución y la rentabilidad TIR en los escenarios pesimista P10, medio P50 y optimista P90), y "
+        "2) Distribución del VAN y Escenarios (explicando la distribución de frecuencias simuladas y la rentabilidad TIR en los escenarios pesimista P10, medio P50 y optimista P90), y "
         "3) Veredicto para Inversionistas (conclusión técnica sobre la viabilidad y solidez del modelo). "
         "Mantén un tono formal, técnico, estratégico y sumamente limpio, omitiendo preámbulos informales."
     )
@@ -380,42 +532,41 @@ def generate_monte_carlo_interpretation(
         f"Escenario Pesimista (P10): ${p10_npv:,.2f} | TIR P10: {p10_irr*100:.2f}%\n"
         f"Escenario Optimista (P90): ${p90_npv:,.2f} | TIR P90: {p90_irr*100:.2f}%\n"
         f"Media Aritmética VAN: ${mean_npv:,.2f}\n"
-        f"Riesgo Máximo (VaR 95%): ${var_95:,.2f}\n"
+        f"VaR 95% (percentil 5 del VAN): ${var_95:,.2f}\n"
     )
 
-    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    try:
-        import streamlit as st
-        if not gemini_key:
-            gemini_key = st.secrets.get("GEMINI_API_KEY", "").strip()
-    except Exception:
-        pass
-
-    ai_text = None
-    provider_error = ""
-    if gemini_key:
-        try:
-            full_prompt = system_prompt + "\n\n" + payload_summary
-            ai_text = call_gemini_api(full_prompt, gemini_key, response_mime_type=None).strip()
-        except Exception as exc:
-            provider_error = "Error HTTP del proveedor." if isinstance(exc, requests.HTTPError) else "No se pudo completar la consulta al proveedor."
-            ai_text = None
-
-    used_remote_response = bool(ai_text)
-    if not ai_text and not provider_error:
-        provider_error = "Respuesta vacía del proveedor." if gemini_key else "No se configuró GEMINI_API_KEY."
+    if solo_local:
+        remoto = ai_providers.CallResult()
+        ai_text = None
+        used_remote_response = False
+        provider_error = ""
+    else:
+        remoto = ai_providers.chat_with_fallback(
+            "montecarlo",
+            [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": payload_summary},
+            ],
+            model_id=model_id,
+            json_mode=False,
+            usuario=usuario,
+            timeout=ai_providers.TIMEOUT_INTERPRETACION,
+        )
+        ai_text = normalizar_espacios(remoto.text) or None
+        used_remote_response = bool(ai_text)
+        provider_error = "" if ai_text else (remoto.error or "Sin respuesta del proveedor.")
 
     if not ai_text:
         # Fallback local condicionado por la viabilidad real de la simulación.
         sec1 = (
             f"1) Indicadores Clave de Riesgo:\n"
             f"La simulación estocástica de Montecarlo ejecutada sobre {iterations:,} iteraciones arroja una Probabilidad de Ganancia del {succ_prob:.1f}%. "
-            f"El Valor en Riesgo al 95% de confianza (VaR 95%) se ubica en ${var_95:,.2f}, por lo que existe exposición material a pérdida en escenarios adversos cuando este valor cae por debajo de cero. "
+            f"El VaR 95% corresponde al percentil 5 de la distribución del VAN y se ubica en ${var_95:,.2f}: en aproximadamente el 5% de las simulaciones el VAN resultó inferior a ese valor, por lo que existe exposición a pérdida cuando es negativo. No constituye una pérdida máxima garantizada. "
             f"Bajo este perfil, el proyecto {verdict['summary']} frente a volatilidades macroeconómicas y comerciales del mercado ecuatoriano."
         )
 
         sec2 = (
-            f"2) Análisis de la Campana de Gauss y Escenarios:\n"
+            f"2) Distribución del VAN y Escenarios:\n"
             f"La distribución de probabilidad del Valor Actual Neto (VAN) debe leerse en función de la masa de resultados a la izquierda o derecha de $0. "
             f"En el Escenario Mediano (P50), la mediana estocástica alcanza un VAN de ${p50_npv:,.2f} con una TIR del {p50_irr*100:.2f}%. "
             f"En el Escenario Pesimista (P10 - 90% confianza), el proyecto registra un VAN de ${p10_npv:,.2f} y una TIR del {p10_irr*100:.2f}%, lo que marca el nivel de estrés financiero bajo caídas severas de demanda o incrementos de materias primas. "
@@ -441,7 +592,7 @@ def generate_monte_carlo_interpretation(
         lower_p = p.lower()
         if "1)" in lower_p or "indicadores clave" in lower_p:
             sec1_text = p
-        elif "2)" in lower_p or "campana de gauss" in lower_p or "escenarios" in lower_p:
+        elif "2)" in lower_p or "campana de gauss" in lower_p or "distribución" in lower_p or "escenarios" in lower_p:
             sec2_text = p
         elif "3)" in lower_p or "veredicto" in lower_p or "conclusión" in lower_p:
             sec3_text = p
@@ -453,6 +604,14 @@ def generate_monte_carlo_interpretation(
     if not sec3_text and len(parts) > 2:
         sec3_text = parts[2]
 
+    aviso = ""
+    if provider_error:
+        aviso = (
+            f"No se pudo obtener respuesta del proveedor y se usó el respaldo local: {provider_error}"
+            if ai_providers.has_any_configured_provider()
+            else ai_providers.configuration_help()
+        )
+
     return {
         "seccion1": sec1_text,
         "seccion2": sec2_text,
@@ -460,9 +619,12 @@ def generate_monte_carlo_interpretation(
         "full_text": ai_text,
         "metadata": {
             "source": "ai" if used_remote_response else "fallback_local",
-            "model": GEMINI_MODEL_NAME,
+            "model": remoto.model_id or LOCAL_MODEL_LABEL,
+            "model_label": remoto.model_label or LOCAL_MODEL_LABEL,
+            "provider": remoto.provider_label or "reglas del sistema",
+            "free": True,
             "verdict": verdict["label"],
         },
-        **({"warning": f"No se pudo obtener respuesta de Gemini y se usó el respaldo local: {provider_error}"} if provider_error else {}),
+        **({"warning": aviso} if aviso else {}),
     }
 

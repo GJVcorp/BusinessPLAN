@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import base64
-import importlib
+import hashlib
 import json
+import time
+import uuid
 import os
 from datetime import datetime
 from pathlib import Path
@@ -13,24 +15,25 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-import streamlit.components.v1 as components
+from streamlit.errors import StreamlitAPIException
 
-import ai_auditor as ai_auditor_module
-import exporters as exporters_module
-import finance as finance_module
+import ai_auditor
+import exporters
+import finance
 from ui_helpers import (
+    auditoria_bloqueada,
     build_monte_carlo_histogram,
+    clic_repetido as _clic_repetido,
     build_monte_carlo_signature,
+    descripcion_origen,
     invalidate_monte_carlo_cache,
     money,
     percentage,
     style_df,
 )
-
-
-ai_auditor = importlib.reload(ai_auditor_module)
-exporters = importlib.reload(exporters_module)
-finance = importlib.reload(finance_module)
+import ai_providers
+from niif_mapping import build_projection as build_niif_projection
+from version import APP_NAME, APP_VERSION_LABEL
 
 BusinessInputs = finance.BusinessInputs
 ExpenseItem = finance.ExpenseItem
@@ -615,6 +618,15 @@ def excel_table_download(
     )
 
 
+def _anio_sugerido() -> int:
+    """Año sugerido para el ejercicio informado: el año en curso.
+
+    El Año 1 de la proyección se presenta en el ejercicio en que se elabora el plan; el usuario puede
+    cambiarlo en la sección de EEFF NIIF.
+    """
+    return datetime.now().year
+
+
 def init_state() -> None:
     st.session_state.setdefault("products_df", DEFAULT_PRODUCTS.copy())
     st.session_state.setdefault("team_df", DEFAULT_TEAM.copy())
@@ -670,6 +682,10 @@ def init_state() -> None:
     st.session_state.setdefault("customer_focus", "empresas constructoras, agroindustria, distribuidores B2B y compradores de insumos reciclados en Ecuador")
     st.session_state.setdefault("purpose_statement", "adquirir galpón industrial en Manta, transformar residuos reciclables en materias primas de alto valor y operar con viabilidad de caja real")
     st.session_state.setdefault("years", 5)
+    # Identificación del formulario de la SCVS: vacío por omisión (sale «NO DISPONIBLE») y editable.
+    st.session_state.setdefault("niif_ruc", "")
+    st.session_state.setdefault("niif_expediente", "")
+    st.session_state.setdefault("niif_anio", str(_anio_sugerido()))
     st.session_state.setdefault("loan_amount", 290_000.0)
     st.session_state.setdefault("annual_interest_rate_pct", 9.5)
     st.session_state.setdefault("loan_term_months", 84)
@@ -686,6 +702,10 @@ def init_state() -> None:
     st.session_state.setdefault("thirteenth_salary_rate_pct", 8.3333)
     st.session_state.setdefault("vacation_provision_rate_pct", 4.1667)
     st.session_state.setdefault("reserve_fund_rate_pct", 8.3333)
+    st.session_state.setdefault("ai_model_id", "auto")
+    st.session_state.setdefault("ai_usuario", f"sesion-{uuid.uuid4().hex[:8]}")
+    st.session_state.setdefault("worker_profit_sharing_rate_pct", 15.0)
+    st.session_state.setdefault("legal_reserve_rate_pct", 10.0)
     st.session_state.setdefault("vat_enabled", True)
     st.session_state.setdefault("vat_options_text", "IVA 15%=15\nIVA 0%=0\nExento=0\nNo objeto=0")
     st.session_state.setdefault("operating_expense_vat_category", "IVA 15%")
@@ -708,7 +728,8 @@ DRAFT_SCALAR_KEYS = {
     "collection_days", "inventory_days", "payable_days", "labor_regime",
     "unified_basic_salary", "annual_sbu_growth_rate_pct", "employer_iess_rate_pct",
     "employee_iess_rate_pct", "thirteenth_salary_rate_pct",
-    "vacation_provision_rate_pct", "reserve_fund_rate_pct", "vat_enabled",
+    "vacation_provision_rate_pct", "reserve_fund_rate_pct",
+    "worker_profit_sharing_rate_pct", "legal_reserve_rate_pct", "ai_model_id", "vat_enabled",
     "vat_options_text", "operating_expense_vat_category",
     "investment_vat_category", "onepager_theme", "onepager_brand_name",
     "onepager_headline", "onepager_subheadline", "onepager_slogan",
@@ -723,7 +744,14 @@ DRAFT_SCALAR_KEYS = {
     "tam_sam_som", "competition_overview", "commercial_strategy",
     "pricing_strategy", "operational_capacity", "suppliers_and_logistics",
     "use_of_funds", "milestones", "key_risks",
+    # Datos de identificación del formulario de la SCVS: viajan con el borrador.
+    "niif_ruc", "niif_expediente", "niif_anio",
     *(f"section_{index}" for index in range(1, len(SECTION_TITLES) + 1)),
+}
+# Claves de estado que NO forman parte del plan y por tanto no viajan en el borrador:
+# identifican la sesión para el control de cuota de IA.
+STATE_KEYS_NO_PORTABLES = {
+    "ai_usuario",
 }
 DRAFT_WIDGET_KEYS = {
     "products_editor", "team_editor", "expenses_editor", "investments_editor",
@@ -806,6 +834,8 @@ def clear_draft() -> None:
             "thirteenth_salary_rate_pct": 0.0,
             "vacation_provision_rate_pct": 0.0,
             "reserve_fund_rate_pct": 0.0,
+            "worker_profit_sharing_rate_pct": 0.0,
+            "legal_reserve_rate_pct": 0.0,
             "vat_enabled": False,
             "vat_options_text": "IVA 15%=15\nIVA 0%=0\nExento=0\nNo objeto=0",
             "operating_expense_vat_category": "IVA 0%",
@@ -901,6 +931,8 @@ def build_inputs(
     thirteenth_salary_rate: float,
     vacation_provision_rate: float,
     reserve_fund_rate: float,
+    worker_profit_sharing_rate: float,
+    legal_reserve_rate: float,
     apply_ecuador_labor_benefits: bool,
     vat_options: dict[str, float],
     vat_enabled: bool,
@@ -1007,6 +1039,8 @@ def build_inputs(
         thirteenth_salary_rate=thirteenth_salary_rate,
         vacation_provision_rate=vacation_provision_rate,
         reserve_fund_rate=reserve_fund_rate,
+        worker_profit_sharing_rate=worker_profit_sharing_rate,
+        legal_reserve_rate=legal_reserve_rate,
         apply_ecuador_labor_benefits=apply_ecuador_labor_benefits,
         vat_enabled=vat_enabled,
         operating_expense_vat_rate=operating_expense_vat_rate,
@@ -1016,106 +1050,6 @@ def build_inputs(
     )
 
 
-def build_business_context_defaults(
-    company_name: str,
-    legal_structure: str,
-    geographic_scope: str,
-    customer_focus: str,
-    purpose_statement: str,
-    inputs: BusinessInputs,
-    base_result: dict[str, object],
-) -> dict[str, str]:
-    product_focus = ", ".join(product.name for product in inputs.product_lines[:3]) or "líneas de reciclaje industrial"
-    return {
-        "company_stage": "Etapa de montaje y puesta en marcha industrial",
-        "founding_background": f"{company_name} está constituida bajo la figura de {legal_structure} con centro de operaciones principal en la zona industrial de Manta, Manabí, aprovechando la conectividad vial y el acceso directo al Puerto de Manta para el abastecimiento regional e industrial en la Costa ecuatoriana.",
-        "problem_statement": f"El sector industrial y agroexportador ecuatoriano demanda materias primas recicladas de alta pureza (pellet, molido limpio y empaques) con precios competitivos y suministro constante, evitando la dependencia de polímeros vírgenes importados.",
-        "solution_summary": f"La empresa establece una planta de transformación de plástico posconsumo y posindustrial que procesa {product_focus}, atendiendo a {customer_focus.lower()} con especificaciones técnicas certificadas.",
-        "target_customer_detail": customer_focus,
-        "tam_sam_som": "TAM: $45M mercado de polímeros en Ecuador | SAM: $12M industria de empaques y reciclaje en la Costa | SOM: $850k captura proyectada año 1 a plena capacidad.",
-        "competition_overview": "Competencia integrada por recolección informal no procesada y comercializadores intermedios. La ventaja competitiva radica en el lavado de alta densidad, peletización en extrusora Covema y subestación propia de 150 kVA que reduce costos operativos.",
-        "commercial_strategy": "Ventas directas B2B a industrias transformadoras, convenios de abastecimiento constante de scrap con recicladores de Manabí/Guayas y contratos de suministro anual a 60 días plazo.",
-        "pricing_strategy": "Precios de mercado transparente por kg ($0.85/kg molido limpio a $1.90/kg funda industrial) respaldados en pruebas de laboratorio MFI/INEN y un costo directo de materia prima del 59%-60%.",
-        "operational_capacity": (
-            "La infraestructura considera la adquisición de un inmueble industrial optimizado de 600 m² en Manta por $120,000 USD (Terreno 600 m² a $45/m² = $27,000; Galpón metálico 350 m² a $185/m² = $64,750; Patio de maniobras 200 m² a $30/m² = $6,000; Oficinas y servicios 50 m² a $280/m² = $14,000; Cerramiento y licencias = $8,250). "
-            f"La planta cuenta con una subestación de 150 kVA y procesa hasta 51 Toneladas/mes (51,000 kg/mes) generando ventas proyectadas año 1 por {money(base_result['annual_revenue'])} con {len(inputs.investment_items)} activos fijos clave."
-        ),
-        "suppliers_and_logistics": "Abastecimiento directo con asociaciones de recicladores y fábricas de empaques en Manabí. Logística propia con camión de carga de 3.5 T y camioneta utilitaria 4x4 para compras urgentes y entrega B2B.",
-        "use_of_funds": (
-            f"La necesidad total de financiación inicial es de {money(base_result['initial_funding_need'])}. "
-            "El aporte propio del promotor ($95,100 USD) comprende el parque de 9 máquinas de procesamiento en especie ($84,500 USD) y el paquete de gastos pre-operativos y regulatorios financiado por el promotor ($10,600 USD) "
-            "que cubre Licencia Ambiental MAATE ($3,500), Permisos Bomberos Manta ($1,200), Constitución Legal S.A. ($1,500), Registro de Marca SENADI ($750), "
-            "Reglamento de Seguridad MDT ($1,100), Fichas INEN ($900), Software Contable NIIF/SRI ($800) y Patente Municipal GAD Manta ($850). "
-            f"El saldo de {money(inputs.loan_amount)} corresponde al crédito bancario de inversión a 84 meses (7 años) al 9.5% de interés anual."
-        ),
-        "milestones": "Hito 1: Adquisición de inmueble 600 m² y montaje de subestación 150 kVA (Meses 1-2) | Hito 2: Instalación de las 9 máquinas y pruebas de carga MFI (Mes 3) | Hito 3: Puesta en marcha comercial y despacho de 51 Tn/mes (Mes 4) | Hito 4: Estabilización de caja y cobertura de crédito (Mes 6).",
-        "key_risks": "Riesgos principales: Variación del precio del scrap plástico, fluctuaciones de voltaje (mitigado con subestación 150 kVA propia), gestión de cartera B2B a 60 días (mitigado con buffer de capital de trabajo) y cumplimiento del Plan de Manejo Ambiental MAATE.",
-    }
-
-
-def build_onepager_config(
-    company_name: str,
-    geographic_scope: str,
-    customer_focus: str,
-    purpose_statement: str,
-    inputs: BusinessInputs,
-    base_result: dict[str, object],
-    business_context: dict[str, str],
-) -> dict[str, object]:
-    defaults = build_onepager_defaults(
-        company_name,
-        geographic_scope,
-        customer_focus,
-        purpose_statement,
-        inputs,
-        base_result,
-        business_context,
-    )
-    return {
-        "theme": st.session_state.get("onepager_theme", defaults["onepager_theme"]),
-        "brand_name": st.session_state.get("onepager_brand_name", defaults["onepager_brand_name"]),
-        "headline": st.session_state.get("onepager_headline", defaults["onepager_headline"]),
-        "subheadline": st.session_state.get("onepager_subheadline", defaults["onepager_subheadline"]),
-        "slogan": st.session_state.get("onepager_slogan", defaults["onepager_slogan"]),
-        "quote": st.session_state.get("onepager_quote", defaults["onepager_quote"]),
-        "value_box_title": st.session_state.get("onepager_value_title", defaults["onepager_value_title"]),
-        "value_box_text": st.session_state.get("onepager_value_text", defaults["onepager_value_text"]),
-        "opportunity_title": st.session_state.get("onepager_opportunity_title", defaults["onepager_opportunity_title"]),
-        "opportunity_bullets": [
-            bullet.strip()
-            for bullet in st.session_state.get(
-                "onepager_opportunity_bullets",
-                defaults["onepager_opportunity_bullets"],
-            ).splitlines()
-            if bullet.strip()
-        ],
-        "market_title": st.session_state.get("onepager_market_title", defaults["onepager_market_title"]),
-        "market_bullets": [
-            bullet.strip()
-            for bullet in st.session_state.get(
-                "onepager_market_bullets",
-                defaults["onepager_market_bullets"],
-            ).splitlines()
-            if bullet.strip()
-        ],
-        "pricing_title": st.session_state.get("onepager_pricing_title", defaults["onepager_pricing_title"]),
-        "pricing_bullets": [
-            bullet.strip()
-            for bullet in st.session_state.get(
-                "onepager_pricing_bullets",
-                defaults["onepager_pricing_bullets"],
-            ).splitlines()
-            if bullet.strip()
-        ],
-        "contact_name": st.session_state.get("onepager_contact_name", defaults["onepager_contact_name"]),
-        "contact_role": st.session_state.get("onepager_contact_role", defaults["onepager_contact_role"]),
-        "contact_email": st.session_state.get("onepager_contact_email", defaults["onepager_contact_email"]),
-        "contact_phone": st.session_state.get("onepager_contact_phone", defaults["onepager_contact_phone"]),
-        "contact_city": st.session_state.get("onepager_contact_city", defaults["onepager_contact_city"]),
-        "contact_website": st.session_state.get("onepager_contact_website", defaults["onepager_contact_website"]),
-        "logo_path": st.session_state.get("onepager_logo_path", defaults["onepager_logo_path"]),
-        "hero_image_path": st.session_state.get("onepager_hero_image_path", defaults["onepager_hero_image_path"]),
-    }
 
 
 def build_onepager_defaults(
@@ -1223,7 +1157,14 @@ def build_narrative_defaults(
     equity_contrib = float(base_result.get("equity_contribution", 0.0))
     equity_ratio = (equity_contrib / funding_need) if funding_need > 0 else 0.0
     payback_text = f"Año {base_result['payback_year']}" if base_result.get("payback_year") else "superior al horizonte de proyección"
-    labor_context = "Régimen laboral de Ecuador (IESS patronal 12.15%, décimo tercero, décimo cuarto, vacaciones y fondo de reserva)" if inputs.apply_ecuador_labor_benefits else "Régimen laboral genérico internacional (salarios base)"
+    labor_context = (
+        "Régimen laboral y tributario de Ecuador (IESS patronal "
+        f"{percentage(inputs.employer_iess_rate)}, décimo tercero, décimo cuarto, vacaciones, "
+        f"fondo de reserva, participación de trabajadores {percentage(inputs.worker_profit_sharing_rate)} "
+        f"y reserva legal {percentage(inputs.legal_reserve_rate)})"
+        if inputs.apply_ecuador_labor_benefits
+        else "Régimen laboral genérico internacional (salarios base, sin cargas sociales de Ecuador)"
+    )
     return {
         "Resumen Ejecutivo": (
             f"El plan maestro requiere un despliegue total de capital de {money(base_result['initial_funding_need'])}, estructurado mediante un aporte patrimonial directo del promotor por {money(base_result['equity_contribution'])} ({percentage(equity_ratio)}) y un apalancamiento estratégico de {money(inputs.loan_amount)}. "
@@ -1787,6 +1728,7 @@ with st.sidebar:
         employer_iess_rate_pct = st.number_input(
             "IESS patronal (%)", min_value=0.0, max_value=100.0, step=0.05, key="employer_iess_rate_pct",
             disabled=not apply_ecuador_labor_benefits,
+            help="12,15 % = 11,15 % de IESS patronal + 1 % de SECAP/IECE. El valor por defecto del motor es 11,15 % (solo IESS).",
         )
         employee_iess_rate_pct = st.number_input(
             "IESS personal retenido (%)",
@@ -1808,6 +1750,24 @@ with st.sidebar:
         reserve_fund_rate_pct = st.number_input(
             "Fondo de reserva (%)", min_value=0.0, max_value=100.0, step=0.01, key="reserve_fund_rate_pct",
             disabled=not apply_ecuador_labor_benefits,
+        )
+        worker_profit_sharing_rate_pct = st.number_input(
+            "Participación de trabajadores (% de la utilidad)",
+            min_value=0.0,
+            max_value=100.0,
+            step=0.5,
+            key="worker_profit_sharing_rate_pct",
+            disabled=not apply_ecuador_labor_benefits,
+            help="En Ecuador: 15 % de la utilidad antes de participación e impuesto a la renta.",
+        )
+        legal_reserve_rate_pct = st.number_input(
+            "Reserva legal (% de la utilidad neta)",
+            min_value=0.0,
+            max_value=100.0,
+            step=0.5,
+            key="legal_reserve_rate_pct",
+            disabled=not apply_ecuador_labor_benefits,
+            help="Apropiación anual de utilidades. La Ley de Compañías fija 10 % hasta alcanzar el 20 % del capital.",
         )
 
     with st.expander("IVA y tesorería", expanded=False):
@@ -1850,6 +1810,28 @@ with st.sidebar:
 
         apply_onepager_template = st.button("Aplicar plantilla sugerida", width="stretch")
         refresh_onepager_from_model = st.button("Rellenar OnePager desde el modelo actual", width="stretch")
+
+    st.divider()
+    st.caption(f"**{APP_NAME} {APP_VERSION_LABEL}** · Business Plan Studio · powered by rentabilidadECUADOR")
+    _resumen_ia = ai_providers.catalog_summary()
+    _proveedores_ok = sum(1 for _p in _resumen_ia["proveedores"] if _p["configurado"])
+    st.caption(
+        f"IA gratuita: {_proveedores_ok} de {len(_resumen_ia['proveedores'])} proveedores listos · "
+        f"{_resumen_ia['modelos_disponibles']} de {_resumen_ia['total_modelos']} modelos disponibles"
+    )
+    with st.expander("Límites y cuota de IA", expanded=False):
+        _cuota = ai_providers.quota_snapshot(st.session_state.get("ai_usuario", ""))
+        st.caption(
+            f"Cuota compartida por todos los usuarios · su consumo hoy: "
+            f"{_cuota['usadas_por_usuario']} de {_cuota['tope_por_usuario']} consultas"
+        )
+        st.dataframe(pd.DataFrame(_cuota["proveedores"]), hide_index=True, width="stretch")
+        st.caption(
+            "Si un proveedor se queda sin cuota, el sistema usa el siguiente disponible y, si no queda "
+            "ninguno, responde con el análisis determinista sin consumir cuota."
+        )
+    if _proveedores_ok == 0:
+        st.caption("Añada una clave gratuita en `.env` para activar el dictamen con IA.")
 inputs = build_inputs(
     company_name=company_name,
     years=int(years),
@@ -1869,6 +1851,8 @@ inputs = build_inputs(
     thirteenth_salary_rate=thirteenth_salary_rate_pct / 100,
     vacation_provision_rate=vacation_provision_rate_pct / 100,
     reserve_fund_rate=reserve_fund_rate_pct / 100,
+    worker_profit_sharing_rate=worker_profit_sharing_rate_pct / 100,
+    legal_reserve_rate=legal_reserve_rate_pct / 100,
     apply_ecuador_labor_benefits=apply_ecuador_labor_benefits,
     vat_options=vat_options,
     vat_enabled=vat_enabled,
@@ -1883,6 +1867,23 @@ if input_errors:
     for input_error in input_errors:
         st.error(input_error)
     st.stop()
+
+_growth_alerts: list[str] = []
+for _table_label, _table_frame in (
+    ("líneas de negocio", st.session_state.get("products_df")),
+    ("equipo y nómina", st.session_state.get("team_df")),
+    ("gastos operativos", st.session_state.get("expenses_df")),
+):
+    if isinstance(_table_frame, pd.DataFrame) and "Crecimiento anual %" in _table_frame.columns:
+        _growth_values = pd.to_numeric(_table_frame["Crecimiento anual %"], errors="coerce").fillna(0.0)
+        if bool((_growth_values > 1.0).any()):
+            _growth_alerts.append(_table_label)
+if _growth_alerts:
+    st.warning(
+        "Revise el crecimiento anual en: " + ", ".join(_growth_alerts) + ". "
+        "En las tablas el valor es una proporción: **0.05 = 5 %**. "
+        "Un valor mayor que 1 implica crecimientos superiores al 100 % anual y puede inflar la proyección."
+    )
 
 scenarios = calculate_all_scenarios(inputs)
 base = scenarios["Base"]
@@ -1941,6 +1942,104 @@ writing_feedback = build_writing_feedback(narrative_sections, inputs, base, mc_r
 
 def reset_ai_audit_results() -> None:
     st.session_state.pop("ai_audit_result", None)
+    st.session_state.pop("_auditoria_estado", None)
+
+
+def _marcar_auditoria_en_curso() -> None:
+    """Callback del botón: se ejecuta antes de redibujar.
+
+    Gracias a eso el botón ya aparece bloqueado en la misma pasada en que se pulsó, sin necesidad
+    de una pasada intermedia, y el navegador deja de enviar clics mientras la consulta corre.
+    """
+    st.session_state["_auditoria_estado"] = "en_curso"
+
+
+def _redibujar_dialogo(permitir_completo: bool = True) -> None:
+    """Redibuja solo el diálogo para liberar el botón en cuanto termina la consulta.
+
+    Un `@st.dialog` es un fragmento: `st.rerun(scope="fragment")` lo reejecuta sin cerrarlo, así que
+    el botón vuelve a quedar disponible de inmediato. Si el redibujado parcial no fuera posible se
+    recurre al completo —el botón se libera igual, aunque haya que reabrir el diálogo—; la
+    autocuración usa `permitir_completo=False` para no cerrar el diálogo recién abierto.
+    """
+    try:
+        st.rerun(scope="fragment")
+    except StreamlitAPIException:
+        if permitir_completo:
+            st.rerun()
+
+_NIIF_CACHE: dict[str, tuple] = {}
+_NIIF_DOC_CACHE: dict[tuple, tuple[bytes, str]] = {}
+
+
+def _niif_artifacts(signature: str, inputs, base):
+    """Proyección NIIF y sus entregables, memorizados por firma del plan.
+
+    Sin esta caché, los PDF y el Excel se regeneraban en cada interacción y multiplicaban por cuatro
+    el tiempo de respuesta de la aplicación.
+
+    Los dos documentos del formulario (balance y resultado) se generan aquí, sin los datos de
+    cabecera: la RUC, el expediente y el año se añaden al descargar, porque el usuario puede
+    cambiarlos sin alterar las cifras del plan.
+    """
+    if signature not in _NIIF_CACHE:
+        proyeccion = build_niif_projection(inputs, base)
+        _NIIF_CACHE[signature] = (
+            proyeccion,
+            exporters.create_niif_projection_excel(inputs, base, proyeccion),
+        )
+        while len(_NIIF_CACHE) > 3:
+            _NIIF_CACHE.pop(next(iter(_NIIF_CACHE)))
+    return _NIIF_CACHE[signature]
+
+
+def _niif_documento(signature: str, inputs, base, proyeccion, documento: str, meta: dict) -> tuple[bytes, str]:
+    """Devuelve el PDF del documento pedido y su nombre oficial, con la cabecera indicada.
+
+    Se memoriza por firma del plan y datos de identificación: generar los dos documentos cuesta más
+    de un segundo y sin esta caché se repetiría en cada interacción con la pestaña abierta.
+    """
+    clave = (
+        signature,
+        documento,
+        str(meta.get("ruc", "")),
+        str(meta.get("expediente", "")),
+        str(meta.get("anio", "")),
+    )
+    if clave not in _NIIF_DOC_CACHE:
+        pdf_bytes = exporters.create_scvs_eeff_pdf(
+            inputs, base, proyeccion, documento=documento, company_meta=meta
+        )
+        _NIIF_DOC_CACHE[clave] = (
+            pdf_bytes,
+            exporters.nombre_archivo_scvs(documento, meta.get("ruc"), meta.get("anio")),
+        )
+        while len(_NIIF_DOC_CACHE) > 4:
+            _NIIF_DOC_CACHE.pop(next(iter(_NIIF_DOC_CACHE)))
+    return _NIIF_DOC_CACHE[clave]
+
+
+def _plan_signature(inputs) -> str:
+    """Firma estable y barata del plan, para invalidar la caché solo cuando cambia."""
+    return hashlib.sha256(repr(inputs).encode("utf-8")).hexdigest()
+
+
+def clic_repetido(clave: str, segundos: float = 25.0) -> bool:
+    """Antirrebote sobre el estado de la sesión (ver `ui_helpers.clic_repetido`)."""
+    return _clic_repetido(st.session_state, clave, segundos)
+
+
+def show_ai_origin(metadata: dict | None, warning: str | None) -> None:
+    """Indica qué modelo produjo el análisis y, si hubo respaldo, el detalle técnico plegado."""
+    st.caption(descripcion_origen(metadata))
+    if warning:
+        st.info(warning)
+    intentos = (metadata or {}).get("attempts") or []
+    if intentos:
+        with st.expander("Detalle técnico de los proveedores consultados", expanded=False):
+            for intento in intentos:
+                st.caption(f"• {intento}")
+
 
 @st.dialog("Auditoría AI del Plan de Negocios", width="large")
 def show_ai_audit_modal():
@@ -1955,25 +2054,80 @@ def show_ai_audit_modal():
     
     col_sel, col_btn = st.columns([2.5, 2])
     with col_sel:
-        assistant_choice = st.selectbox(
-            "Elegir Asistente Gratuito",
-            ["Gemini 2.5 Flash", "Llama 3.1", "Gemma 2"],
-            index=0,
-            key="ai_assistant_choice_modal",
+        _catalogo_ia = ai_providers.load_catalog()
+        _modelos_ia = ai_providers.available_models(_catalogo_ia)
+        _etiquetas_ia = ["🔄 Auto (mejor disponible)"] + [modelo.label for modelo in _modelos_ia]
+        _ids_ia = ["auto"] + [modelo.id for modelo in _modelos_ia]
+        _guardado_ia = st.session_state.get("ai_model_id", "auto")
+        _indice_ia = _ids_ia.index(_guardado_ia) if _guardado_ia in _ids_ia else 0
+        _seleccion_ia = st.selectbox(
+            "Asistente gratuito",
+            _etiquetas_ia,
+            index=_indice_ia,
             on_change=reset_ai_audit_results,
         )
+        assistant_choice = _ids_ia[_etiquetas_ia.index(_seleccion_ia)]
+        st.session_state["ai_model_id"] = assistant_choice
+        if not _modelos_ia:
+            st.caption(
+                "Sin claves configuradas se usará el respaldo local determinista. "
+                "Las claves gratuitas se definen en el archivo .env."
+            )
+        elif assistant_choice in _catalogo_ia.models:
+            _proveedor_ia = _catalogo_ia.providers[_catalogo_ia.models[assistant_choice].provider]
+            if _proveedor_ia.trains_on_data and _proveedor_ia.privacy_note:
+                st.caption(f"⚠️ {_proveedor_ia.privacy_note}")
+            elif _proveedor_ia.privacy_note:
+                st.caption(f"ℹ️ {_proveedor_ia.privacy_note}")
     with col_btn:
         st.write("")
         st.write("")
+        # El bloqueo dura exactamente lo que dura la consulta. `on_click` se ejecuta antes de
+        # redibujar, así que el botón ya sale deshabilitado en la misma pasada en que se pulsó (el
+        # navegador no envía más clics) y al terminar se libera con un redibujado del diálogo.
+        _estado_ia = st.session_state.get("_auditoria_estado", "lista")
+        _en_curso = auditoria_bloqueada(_estado_ia)
         run_ai_btn = st.button(
             "Ejecutar Auditoría AI",
             type="primary",
             width="stretch",
             key="btn_run_ai_audit_modal",
+            disabled=_en_curso,
+            on_click=_marcar_auditoria_en_curso,
+            help="Puede tardar varios minutos según el proveedor. Un segundo clic no adelanta nada.",
         )
-        
+        st.caption(
+            "⏳ Un solo clic basta. Mientras la auditoría se ejecuta, este botón queda bloqueado."
+            if _en_curso
+            else "Un solo clic basta: la auditoría puede tardar varios minutos."
+        )
+
+    _aviso_ia = st.session_state.pop("_aviso_auditoria", "")
+    if _aviso_ia:
+        st.warning(_aviso_ia)
+
+    if _estado_ia == "completada":
+        with st.status("Auditoría completada", state="complete", expanded=False):
+            st.caption("Resultados listos. Puede volver a ejecutarla o cambiar de modelo.")
+
+    if _estado_ia == "en_curso" and not run_ai_btn:
+        # Autocuración: quedó el estado a medias sin consulta en marcha (recarga del navegador,
+        # diálogo cerrado a mitad). Se libera el botón en vez de dejarlo bloqueado para siempre.
+        st.session_state["_auditoria_estado"] = "lista"
+        _redibujar_dialogo(permitir_completo=False)
+
+    if run_ai_btn and clic_repetido("auditoria_ia"):
+        # Clic encolado de una consulta que ya se está ejecutando: no se lanza otra.
+        st.session_state["_aviso_auditoria"] = (
+            "La auditoría ya está en curso. Cada ejecución consulta a un proveedor y consume cuota: "
+            "espere a que termine para volver a lanzarla."
+        )
+        st.session_state["_auditoria_estado"] = (
+            "completada" if st.session_state.get("ai_audit_result") else "lista"
+        )
+        _redibujar_dialogo()
+
     if run_ai_btn:
-        st.session_state.pop("ai_audit_result", None)
         current_snapshot = collect_draft()
         
         prod_df = st.session_state.get("products_df")
@@ -1983,38 +2137,63 @@ def show_ai_audit_modal():
         has_products = (annual_rev > 0) or has_configured_products
 
         if not has_products:
-            st.warning(
+            # El aviso se muestra en la pasada siguiente, ya con el botón liberado.
+            st.session_state["_aviso_auditoria"] = (
                 "Para ejecutar la Auditoría AI del Plan de Negocios es necesario ingresar datos suficientes "
                 "en las 3 primeras pestañas/secciones del plan (Datos Generales, Modelo Estructurado con líneas de negocio "
                 "y Perfil/Redacción del proyecto). Por favor configure al menos 1 línea de negocio con ventas proyectadas."
             )
+            st.session_state["_auditoria_estado"] = "lista"
         else:
-            with st.spinner("Analizando finanzas, nómina (IESS) y viabilidad comercial..."):
-                enriched_snapshot = dict(current_snapshot)
-                enriched_snapshot["company_name"] = st.session_state.get("company_name", "") or "Empresa"
-                enriched_snapshot["geographic_scope"] = st.session_state.get("geographic_scope", "") or "Ecuador"
-                enriched_snapshot["customer_focus"] = st.session_state.get("customer_focus", "") or ""
-                enriched_snapshot["purpose_statement"] = st.session_state.get("purpose_statement", "") or ""
-                enriched_snapshot["base_revenue"] = base.get("annual_revenue", 0.0)
-                enriched_snapshot["base_ebitda"] = base.get("annual_ebitda", 0.0)
-                enriched_snapshot["base_npv"] = base.get("npv", 0.0)
-                enriched_snapshot["base_irr"] = base.get("irr_annual", 0.0)
-                enriched_snapshot["loan_amount"] = getattr(inputs, "loan_amount", 0.0)
-                enriched_snapshot["base_equity"] = base.get("equity_contribution", 0.0)
-                
-                audit_res = ai_auditor.run_ai_audit(enriched_snapshot, assistant_choice=assistant_choice)
-                st.session_state["ai_audit_result"] = audit_res
-                st.session_state["ai_audit_assistant"] = assistant_choice
+            st.session_state.pop("ai_audit_result", None)
+            try:
+                with st.status(
+                    "Auditoría en curso · no hace falta volver a pulsar", expanded=True
+                ) as _estado_auditoria:
+                    st.write("1/2 · Resumiendo el plan: cifras clave, tablas y extractos.")
+                    st.write("2/2 · Consultando el proveedor gratuito (puede tardar varios minutos).")
+                    enriched_snapshot = dict(current_snapshot)
+                    enriched_snapshot["company_name"] = st.session_state.get("company_name", "") or "Empresa"
+                    enriched_snapshot["geographic_scope"] = st.session_state.get("geographic_scope", "") or "Ecuador"
+                    enriched_snapshot["customer_focus"] = st.session_state.get("customer_focus", "") or ""
+                    enriched_snapshot["purpose_statement"] = st.session_state.get("purpose_statement", "") or ""
+                    enriched_snapshot["base_revenue"] = base.get("annual_revenue", 0.0)
+                    enriched_snapshot["base_ebitda"] = base.get("annual_ebitda", 0.0)
+                    enriched_snapshot["base_npv"] = base.get("npv", 0.0)
+                    enriched_snapshot["base_irr"] = base.get("irr_annual", 0.0)
+                    enriched_snapshot["loan_amount"] = getattr(inputs, "loan_amount", 0.0)
+                    enriched_snapshot["base_equity"] = base.get("equity_contribution", 0.0)
+
+                    audit_res = ai_auditor.run_ai_audit(
+                        enriched_snapshot,
+                        model_id=assistant_choice,
+                        usuario=st.session_state.get("ai_usuario", ""),
+                    )
+                    _estado_auditoria.update(
+                        label="Auditoría completada", state="complete", expanded=False
+                    )
+                    st.session_state["ai_audit_result"] = audit_res
+                    st.session_state["ai_audit_assistant"] = assistant_choice
+            finally:
+                # Pase lo que pase —incluso si el proveedor revienta— la consulta ya terminó: el
+                # botón debe quedar libre y el diálogo se redibuja para reflejarlo.
+                st.session_state["_auditoria_estado"] = "completada"
+        _redibujar_dialogo()
+        return
 
     if "ai_audit_result" in st.session_state:
         res = st.session_state["ai_audit_result"]
-        chosen_ast = st.session_state.get("ai_audit_assistant", "Gemini 2.5 Flash")
+        # Primero el modelo que realmente respondió; "Auto" es la intención del selector, no un modelo.
+        chosen_ast = (
+            res.get("metadata", {}).get("model_label")
+            or st.session_state.get("ai_audit_assistant")
+            or "modelo configurado"
+        )
 
         if "error" in res:
             st.warning(res["error"])
         else:
-            if res.get("warning"):
-                st.info(res["warning"])
+            show_ai_origin(res.get("metadata"), res.get("warning"))
             fortalezas = res.get("fortalezas", [])
             if fortalezas:
                 st.markdown("""
@@ -2112,6 +2291,10 @@ tab_model, tab_profile, tab_narrative, tab_montecarlo, tab_onepager, tab_dashboa
 with tab_model:
     st.subheader("Modelo estructurado del negocio")
     st.caption("Este bloque reemplaza el esquema plano anterior. Aquí se capturan líneas de negocio, equipo, gastos e inversiones comparables a un plan industrial real.")
+    st.caption(
+        "Convención de crecimiento: en estas tablas el valor es una **proporción anual** → escriba **0.05 para 5 %**, no 5. "
+        "En la barra lateral, en cambio, los campos de porcentaje se escriben como **12 para 12 %**."
+    )
 
     info_col1, info_col2 = st.columns(2)
     with info_col1:
@@ -2164,6 +2347,11 @@ with tab_model:
                     options=list(vat_options.keys()),
                     required=True,
                     help="Seleccione una categoría configurada; no escriba la tasa manualmente.",
+                ),
+                "Crecimiento anual %": st.column_config.NumberColumn(
+                    "Crecimiento anual (0.05 = 5 %)",
+                    format="%.4f",
+                    help="Proporción anual, no porcentaje: 0.05 equivale a 5 %.",
                 ),
             },
         )
@@ -2230,6 +2418,11 @@ with tab_model:
                     step=1,
                     help="Use 1 para personal que ya tiene derecho; use 2 para una contratación nueva.",
                 ),
+                "Crecimiento anual %": st.column_config.NumberColumn(
+                    "Crecimiento anual (0.05 = 5 %)",
+                    format="%.4f",
+                    help="Proporción anual, no porcentaje: 0.05 equivale a 5 %.",
+                ),
             },
         )
         btn_team_col1, btn_team_col2 = st.columns(2)
@@ -2264,6 +2457,16 @@ with tab_model:
             hide_index=True,
             width="stretch",
             key="expenses_editor",
+            column_config={
+                "Monto mensual": st.column_config.NumberColumn(
+                    "Monto mensual", min_value=0.0, format="%.2f"
+                ),
+                "Crecimiento anual %": st.column_config.NumberColumn(
+                    "Crecimiento anual (0.05 = 5 %)",
+                    format="%.4f",
+                    help="Proporción anual, no porcentaje: 0.05 equivale a 5 %.",
+                ),
+            },
         )
         btn_exp_col1, btn_exp_col2 = st.columns(2)
         with btn_exp_col1:
@@ -2907,7 +3110,7 @@ with tab_montecarlo:
                 <ul style="color: #cbd5e1; font-size: 12.5px; line-height: 1.4; margin-bottom: 0; padding-left: 18px;">
                     <li><b>Probabilidad de Ganancia:</b> Porcentaje de escenarios que generan ganancias netas ($VAN > $0).</li>
                     <li><b>Resultados Pesimista vs. Optimista (P10 - P90):</b> Ganancia proyectada en el 10% más exigente y en el 10% más favorable.</li>
-                    <li><b>Riesgo Máximo Estimado (VaR 95%):</b> Límite de pérdida máxima probable en situaciones de mercado difíciles.</li>
+                    <li><b>Percentil 5 del VAN (VaR 95%):</b> en cerca del 5 % de las simulaciones el VAN quedó por debajo de este valor. No es una pérdida máxima garantizada.</li>
                 </ul>
             </div>
             """,
@@ -3044,7 +3247,7 @@ with tab_montecarlo:
         </body>
         </html>
         """
-        components.html(video_html, height=205)
+        st.video(mc_video_path)
 
     ctrl_col1, ctrl_col2, ctrl_col3 = st.columns([2, 1, 1.3])
     with ctrl_col1:
@@ -3060,16 +3263,18 @@ with tab_montecarlo:
         st.markdown(
             """
             <style>
-            /* Ocultar cualquier icono (?) por defecto */
-            div[data-testid="stCheckbox"] [data-testid="stTooltipIcon"] {
+            /* La viñeta pertenece SOLO a la casilla de la semilla (clave `mc_seed_checkbox`).
+               Antes estas reglas apuntaban a `div[data-testid="stCheckbox"]` sin acotar, así que el
+               mensaje de la semilla aparecía al pasar el ratón por CUALQUIER otra casilla —por
+               ejemplo la de EEFF NIIF— y además ocultaba el icono de ayuda de todas. */
+            :is(.st-key-mc_seed_checkbox, div[data-testid="stElementContainer"]:has(input[aria-label="Semilla determinista (Seed 42)"])) [data-testid="stTooltipIcon"] {
                 display: none !important;
             }
 
-            /* Texto de la casilla interactiva en azul cian con indicador */
-            div[data-testid="stCheckbox"] label {
+            :is(.st-key-mc_seed_checkbox, div[data-testid="stElementContainer"]:has(input[aria-label="Semilla determinista (Seed 42)"])) label {
                 position: relative !important;
             }
-            div[data-testid="stCheckbox"] label p {
+            :is(.st-key-mc_seed_checkbox, div[data-testid="stElementContainer"]:has(input[aria-label="Semilla determinista (Seed 42)"])) label p {
                 color: #38bdf8 !important;
                 font-weight: 600 !important;
                 text-decoration: underline dotted #0284c7 !important;
@@ -3077,7 +3282,7 @@ with tab_montecarlo:
             }
 
             /* Posit / Viñeta emergente en HOVER puro al pasar el mouse por el texto */
-            div[data-testid="stCheckbox"] label::after {
+            :is(.st-key-mc_seed_checkbox, div[data-testid="stElementContainer"]:has(input[aria-label="Semilla determinista (Seed 42)"])) label::after {
                 content: "📌 ¿Qué significa?\\A La semilla determinista (Seed 42) congela la secuencia estocástica para que las 5,000 iteraciones produzcan métricas 100% idénticas en cada simulación (ideal para auditorías e informes bancarios).\\A\\A ❓ ¿Por qué desmarcarlo?\\A Desmárcala si deseas explorar fluctuaciones totalmente aleatorias en tiempo real al presionar 'Ejecutar Simulación Montecarlo'.";
                 white-space: pre-wrap;
                 position: absolute;
@@ -3101,7 +3306,7 @@ with tab_montecarlo:
                 z-index: 999999;
             }
 
-            div[data-testid="stCheckbox"] label:hover::after {
+            :is(.st-key-mc_seed_checkbox, div[data-testid="stElementContainer"]:has(input[aria-label="Semilla determinista (Seed 42)"])) label:hover::after {
                 opacity: 1;
                 visibility: visible;
                 transform: translateY(0);
@@ -3144,28 +3349,54 @@ with tab_montecarlo:
             "mean_npv": mc_res_calc.mean_npv,
             "iterations": mc_res_calc.iterations,
         }
+        # Dictamen determinista e inmediato: el remoto se pide con el botón, para no gastar cuota
+        # ni bloquear la interfaz al recalcular la simulación.
         st.session_state["mc_interp_res"] = ai_auditor.generate_monte_carlo_interpretation(
-            mc_metrics_payload, company_name=inputs.company_name
+            mc_metrics_payload,
+            company_name=inputs.company_name,
+            solo_local=True,
         )
 
     mc_res: finance.MonteCarloResult = st.session_state["mc_result"]
+    _mc_payload = {
+        "success_probability": mc_res.success_probability,
+        "p50_npv": mc_res.p50_npv,
+        "p10_npv": mc_res.p10_npv,
+        "p90_npv": mc_res.p90_npv,
+        "var_95_npv": mc_res.var_95_npv,
+        "p10_irr": mc_res.p10_irr,
+        "p50_irr": mc_res.p50_irr,
+        "p90_irr": mc_res.p90_irr,
+        "mean_npv": mc_res.mean_npv,
+        "iterations": mc_res.iterations,
+    }
     mc_interp = st.session_state.get("mc_interp_res")
     if mc_interp is None:
+        # Por omisión, dictamen determinista: inmediato y sin consumir cuota ni red.
         mc_interp = ai_auditor.generate_monte_carlo_interpretation(
-            {
-                "success_probability": mc_res.success_probability,
-                "p50_npv": mc_res.p50_npv,
-                "p10_npv": mc_res.p10_npv,
-                "p90_npv": mc_res.p90_npv,
-                "var_95_npv": mc_res.var_95_npv,
-                "p10_irr": mc_res.p10_irr,
-                "p50_irr": mc_res.p50_irr,
-                "p90_irr": mc_res.p90_irr,
-                "mean_npv": mc_res.mean_npv,
-                "iterations": mc_res.iterations,
-            },
-            company_name=inputs.company_name,
+            _mc_payload, company_name=inputs.company_name, solo_local=True
         )
+    _pide_dictamen_ia = st.button(
+        "🤖 Generar dictamen con IA (consume cuota de los proveedores gratuitos)",
+        key="btn_mc_dictamen_ia",
+        width="stretch",
+    )
+    if _pide_dictamen_ia and clic_repetido("dictamen_ia"):
+        st.info(
+            "El dictamen ya se está generando o se generó hace unos segundos. Espere antes de repetirlo."
+        )
+    elif _pide_dictamen_ia:
+        with st.status(
+            "Dictamen en curso · no hace falta volver a pulsar", expanded=True
+        ) as _estado_dictamen:
+            st.write("Consultando el proveedor gratuito (puede tardar varios minutos).")
+            mc_interp = ai_auditor.generate_monte_carlo_interpretation(
+                _mc_payload,
+                company_name=inputs.company_name,
+                model_id=st.session_state.get("ai_model_id", "auto"),
+                usuario=st.session_state.get("ai_usuario", ""),
+            )
+        _estado_dictamen.update(label="Dictamen listo", state="complete", expanded=False)
         st.session_state["mc_interp_res"] = mc_interp
 
     # Botón de exportación a PDF colocado dentro de ctrl_col3 para tener idéntico ancho
@@ -3210,7 +3441,7 @@ with tab_montecarlo:
         mc_kpi_col1, mc_kpi_col2, mc_kpi_col3 = st.columns(3)
         mc_kpi_col1.metric("Probabilidad Ganancia", f"{mc_res.success_probability:.1f}%", help="Porcentaje de escenarios que generan ganancia (VAN > $0)")
         mc_kpi_col2.metric("VAN Esperado (P50)", money(mc_res.p50_npv), help="Valor esperado en un escenario medio")
-        mc_kpi_col3.metric("Riesgo Máximo (VaR 95%)", money(mc_res.var_95_npv), help="Límite probable en el 95% de los casos")
+        mc_kpi_col3.metric("VaR 95% (percentil 5 del VAN)", money(mc_res.var_95_npv), help="En el 5 % de las simulaciones el VAN resultó inferior a este valor. No es un límite de pérdida garantizado.")
 
         mc_sub_col1, mc_sub_col2 = st.columns(2)
         mc_sub_col1.metric("Pesimista (P10)", money(mc_res.p10_npv), help="Escenario exigente")
@@ -3218,11 +3449,15 @@ with tab_montecarlo:
 
         fig_mc_hist = build_monte_carlo_histogram(mc_res)
         st.plotly_chart(fig_mc_hist, width="stretch", config={"displayModeBar": False})
+        st.caption(
+            "El histograma representa frecuencias de simulación: no presupone que los resultados sigan una "
+            "distribución normal. La simulación aproxima el flujo por EBITDA e impuesto y no recalcula en cada "
+            "iteración el IVA, el capital de trabajo ni el servicio de deuda; contraste estas cifras con la pestaña 7."
+        )
 
     with mc_col_right:
         st.markdown("#### 📊 Interpretación Ejecutiva del Análisis")
-        if mc_interp.get("warning"):
-            st.info(mc_interp["warning"])
+        show_ai_origin(mc_interp.get("metadata"), mc_interp.get("warning"))
         st.markdown(
             """
             <style>
@@ -3271,14 +3506,20 @@ with tab_montecarlo:
         )
 
         sec1_clean = mc_interp.get("seccion1", "").replace("1) Indicadores Clave de Riesgo:", "").strip()
-        sec2_clean = mc_interp.get("seccion2", "").replace("2) Análisis de la Campana de Gauss y Escenarios:", "").strip()
+        sec2_raw = mc_interp.get("seccion2", "")
+        for _legacy_title in (
+            "2) Análisis de la Campana de Gauss y Escenarios:",
+            "2) Distribución del VAN y Escenarios:",
+        ):
+            sec2_raw = sec2_raw.replace(_legacy_title, "")
+        sec2_clean = sec2_raw.strip()
         sec3_clean = mc_interp.get("seccion3", "").replace("3) Veredicto para Inversionistas:", "").strip()
 
         st.markdown(
             f"""
             <div class="mc-interp-container">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; border-bottom: 1px solid #334155; padding-bottom: 10px;">
-                    <span style="color: #38bdf8; font-weight: 700; font-size: 14px;">🤖 Dictamen Financiero por IA (Gemini 2.5 Flash)</span>
+                    <span style="color: #38bdf8; font-weight: 700; font-size: 14px;">🤖 Dictamen Financiero por IA ({mc_interp.get('metadata', {}).get('model_label') or mc_interp.get('metadata', {}).get('model', 'modelo configurado')})</span>
                     <span style="color: #94a3b8; font-size: 11px;">{('Respaldo local' if mc_interp.get('metadata', {}).get('source') == 'fallback_local' else 'En vivo')} • {mc_interp.get('metadata', {}).get('verdict', 'Nivel Bancario')}</span>
                 </div>
                 <div>
@@ -3286,7 +3527,7 @@ with tab_montecarlo:
                     <p class="mc-text-body">{sec1_clean}</p>
                 </div>
                 <div>
-                    <span class="mc-sec-badge mc-sec-badge-green">📈 2. ANÁLISIS DE LA CAMPANA DE GAUSS Y ESCENARIOS</span>
+                    <span class="mc-sec-badge mc-sec-badge-green">📈 2. DISTRIBUCIÓN DEL VAN Y ESCENARIOS</span>
                     <p class="mc-text-body">{sec2_clean}</p>
                 </div>
                 <div>
@@ -3308,7 +3549,7 @@ with tab_montecarlo:
         {"Percentil": "P75 (Cuartil Superior)", "VAN ($)": money(float(np.percentile(mc_res.npv_array, 75))), "TIR (%)": percentage(float(np.percentile(mc_res.irr_array, 75)))},
         {"Percentil": "P90 (Optimista - 10% más alto)", "VAN ($)": money(mc_res.p90_npv), "TIR (%)": percentage(mc_res.p90_irr)},
         {"Percentil": "Media Aritmética", "VAN ($)": money(mc_res.mean_npv), "TIR (%)": percentage(float(np.mean(mc_res.irr_array)))},
-        {"Percentil": "Valor en Riesgo (VaR 95%)", "VAN ($)": money(mc_res.var_95_npv), "TIR (%)": percentage(float(np.percentile(mc_res.irr_array, 5)))},
+        {"Percentil": "VaR 95% (percentil 5 del VAN)", "VAN ($)": money(mc_res.var_95_npv), "TIR (%)": percentage(float(np.percentile(mc_res.irr_array, 5)))},
     ])
     st.dataframe(
         percentiles_data,
@@ -3358,6 +3599,136 @@ with tab_reports:
     )
 
     st.divider()
+    st.markdown("#### EEFF proyectados — formato NIIF Supercias")
+    _generar_niif = st.checkbox(
+        "Generar los estados financieros proyectados (Supercias NIIF)",
+        key="generar_eeff_niif",
+        help="Solo se calculan cuando lo solicita: generarlos cuesta unos segundos.",
+    )
+    if not _generar_niif:
+        st.caption(
+            "Active la casilla para proyectar el Estado de Situación Financiera y el Estado de "
+            "Resultado Integral con los códigos y el orden del formulario de la Superintendencia "
+            "de Compañías, Valores y Seguros."
+        )
+    else:
+        st.divider()
+        # El encabezado de la sección ya se dibujó junto a la casilla: no se repite aquí.
+        st.caption(
+            "Estado de Situación Financiera y Estado de Resultado Integral proyectados con los códigos y "
+            "las etiquetas del formulario de la Superintendencia de Compañías, Valores y Seguros. "
+            "**El formulario informa un solo ejercicio: se presenta el Año 1.** La proyección de los "
+            f"{inputs.years} años se conserva en las demás tablas del plan y en el Anexo Técnico-Financiero."
+        )
+        st.markdown("##### Datos de identificación del documento")
+        st.caption(
+            "Se imprimen en la cabecera de los dos documentos y en el nombre del archivo. "
+            "Lo que deje vacío sale como «NO DISPONIBLE», igual que la dirección y la fecha de la junta."
+        )
+        niif_dato1, niif_dato2, niif_dato3 = st.columns([1.2, 1, 1])
+        with niif_dato1:
+            st.text_input("RUC", key="niif_ruc", placeholder="0990327610001")
+        with niif_dato2:
+            st.text_input("Expediente SCVS", key="niif_expediente", placeholder="6196")
+        with niif_dato3:
+            st.text_input("Año del ejercicio", key="niif_anio", placeholder=str(_anio_sugerido()))
+
+        niif_meta = {
+            "ruc": st.session_state.get("niif_ruc", ""),
+            "expediente": st.session_state.get("niif_expediente", ""),
+            "anio": st.session_state.get("niif_anio", "") or str(_anio_sugerido()),
+            # La dirección y la fecha de la junta no se recogen en el plan: el formato las imprime
+            # como «NO DISPONIBLE», igual que hace la herramienta de referencia.
+            "direccion": "",
+            "fecha_junta": "",
+        }
+        niif_projection, _niif_excel_bytes = _niif_artifacts(
+            _plan_signature(inputs), inputs, base
+        )
+        _niif_firma = _plan_signature(inputs)
+        niif_col1, niif_col2, niif_col3 = st.columns(3)
+        with niif_col1:
+            st.metric(
+                "Cuadre del formulario",
+                "Correcto" if niif_projection["cuadre"]["ok"] else "Con diferencias",
+                help=(
+                    "Verifica activo = pasivo + patrimonio y la cadena completa de resultados. "
+                    "Se comprueba en todos los años proyectados, aunque el formulario informe el Año 1."
+                ),
+            )
+        with niif_col2:
+            st.metric("Descuadre máximo", money(niif_projection["cuadre"]["descuadre_maximo"]))
+        with niif_col3:
+            st.metric(
+                f"Cuentas con movimiento (Año {niif_projection['anio_informado']})",
+                f"{len(niif_projection['esf_frame_con_movimiento'])} ESF · {len(niif_projection['eri_frame_con_movimiento'])} ERI",
+            )
+
+        niif_tab_esf, niif_tab_eri, niif_tab_cuadre = st.tabs(
+            ["Estado de Situación Financiera", "Estado de Resultado Integral", "Cuadre y notas"]
+        )
+        with niif_tab_esf:
+            st.dataframe(
+                niif_projection["esf_frame_con_movimiento"],
+                hide_index=True,
+                width="stretch",
+                height=420,
+            )
+        with niif_tab_eri:
+            st.dataframe(
+                niif_projection["eri_frame_con_movimiento"],
+                hide_index=True,
+                width="stretch",
+                height=420,
+            )
+        with niif_tab_cuadre:
+            st.dataframe(
+                pd.DataFrame(niif_projection["checks"]),
+                hide_index=True,
+                width="stretch",
+            )
+            for _aviso in niif_projection["avisos"]:
+                st.caption(f"• {_aviso}")
+
+        st.markdown("##### Descargar los dos documentos")
+        _balance_bytes, _balance_nombre = _niif_documento(
+            _niif_firma, inputs, base, niif_projection, "balance", niif_meta
+        )
+        _resultado_bytes, _resultado_nombre = _niif_documento(
+            _niif_firma, inputs, base, niif_projection, "resultado", niif_meta
+        )
+        niif_dl1, niif_dl2, niif_dl3 = st.columns([1, 1, 1])
+        with niif_dl1:
+            st.download_button(
+                label="Estado de Situación Financiera (PDF)",
+                data=_balance_bytes,
+                file_name=_balance_nombre,
+                mime="application/pdf",
+                width="stretch",
+                key="download_btn_niif_balance",
+            )
+            st.caption("📑 Balance con los **376 casilleros** del formulario y la etiqueta PROYECCIÓN.")
+        with niif_dl2:
+            st.download_button(
+                label="Estado de Resultado Integral (PDF)",
+                data=_resultado_bytes,
+                file_name=_resultado_nombre,
+                mime="application/pdf",
+                width="stretch",
+                key="download_btn_niif_resultado",
+            )
+            st.caption("📑 Resultado con los **246 casilleros** del formulario y la etiqueta PROYECCIÓN.")
+        with niif_dl3:
+            st.download_button(
+                label="EEFF NIIF (Excel)",
+                data=_niif_excel_bytes,
+                file_name=f"EEFF_NIIF_{safe_company_slug}.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                width="stretch",
+                key="download_btn_niif_excel",
+            )
+            st.caption("📊 **Estructura completa** del formulario para transcribir al portal.")
+    st.divider()
     st.markdown("#### Descargas Ejecutivas & Contables")
 
     if "mc_result" not in st.session_state:
@@ -3365,7 +3736,13 @@ with tab_reports:
     mc_res_download = st.session_state["mc_result"]
 
     onepager_bytes = exporters.create_onepager_report(inputs, base, narrative_sections, onepager_config)
-    mc_onepager_bytes = exporters.create_montecarlo_onepager_report(inputs, base, mc_res_download, onepager_config)
+    mc_onepager_bytes = exporters.create_montecarlo_onepager_report(
+        inputs,
+        base,
+        mc_res_download,
+        onepager_config,
+        ai_interpretation=st.session_state.get("mc_interp_res"),
+    )
     investment_report_bytes = exporters.create_investment_report_pdf(inputs, base, scenarios, narrative_sections, onepager_config)
     financial_annex_bytes = exporters.create_financial_annex_report(inputs, base, scenarios, narrative_sections, writing_feedback)
     excel_bytes = exporters.create_excel_report(inputs, base, scenarios, narrative_sections, writing_feedback)
@@ -3393,7 +3770,7 @@ with tab_reports:
             key="download_btn_mc_onepager_pdf",
         )
         st.caption(
-            "🎲 **Informe Montecarlo (PDF):** Reporte ejecutivo de interpretación por IA y análisis de riesgo con campana de Gauss."
+            "🎲 **Informe Montecarlo (PDF):** Reporte ejecutivo de interpretación por IA y análisis de riesgo con la distribución del VAN."
         )
     with download_col3:
         st.download_button(
@@ -3429,5 +3806,6 @@ with tab_reports:
             key="download_btn_excel_report",
         )
         st.caption(
-            "📊 **Modelo Excel (.xlsx):** Hoja dinámica con supuestos y fórmulas."
+            "📊 **Modelo Excel (.xlsx):** Libro multi-pestaña con las tablas calculadas del modelo "
+            "(resultados, no fórmulas editables)."
         )

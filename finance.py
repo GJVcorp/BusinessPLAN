@@ -27,6 +27,7 @@ class ProductLine:
     monthly_units: float
     unit_price: float
     unit_variable_cost: float
+    # Proporción anual aplicada como (1 + tasa) ** (año - 1): 0.05 equivale a 5 %.
     annual_growth_rate: float
     unit_of_measure: str = "unidad"
     sales_vat_category: str = "IVA 15%"
@@ -44,6 +45,7 @@ class TeamRole:
     role: str
     headcount: float
     monthly_cost: float
+    # Proporción anual aplicada como (1 + tasa) ** (año - 1): 0.05 equivale a 5 %.
     annual_growth_rate: float
     reserve_fund_start_year: int = 2
 
@@ -52,6 +54,7 @@ class TeamRole:
 class ExpenseItem:
     name: str
     monthly_amount: float
+    # Proporción anual aplicada como (1 + tasa) ** (año - 1): 0.05 equivale a 5 %.
     annual_growth_rate: float
 
 
@@ -81,12 +84,21 @@ class BusinessInputs:
     investment_items: tuple[InvestmentItem, ...]
     unified_basic_salary: float = 482.0
     annual_sbu_growth_rate: float = 0.03
+    # IESS patronal puro. La interfaz usa 12.15 % (11.15 % IESS + 1 % SECAP/IECE).
     employer_iess_rate: float = 0.1115
     employee_iess_rate: float = 0.0945
     thirteenth_salary_rate: float = 1 / 12
     vacation_provision_rate: float = 1 / 24
     reserve_fund_rate: float = 1 / 12
     apply_ecuador_labor_benefits: bool = True
+    # Participación de trabajadores sobre la utilidad antes de participación e impuesto a la renta.
+    worker_profit_sharing_rate: float = 0.15
+    # Apropiación anual de utilidades a reserva legal (no es gasto: reclasifica patrimonio).
+    legal_reserve_rate: float = 0.10
+    # Tope acumulado de la reserva legal como proporción del capital suscrito.
+    legal_reserve_capital_cap_ratio: float = 0.20
+    # Capital suscrito para el tope de reserva legal. Si es 0 se usa el aporte de capital calculado.
+    subscribed_capital: float = 0.0
     vat_enabled: bool = True
     operating_expense_vat_rate: float = 0.15
     investment_vat_rate: float = 0.15
@@ -142,6 +154,15 @@ def validate_inputs(inputs: BusinessInputs) -> list[str]:
         if not 0 <= rate <= 1:
             errors.append(f"La tasa de {label} debe estar entre 0% y 100%.")
     for label, rate in {
+        "participación de trabajadores": inputs.worker_profit_sharing_rate,
+        "reserva legal": inputs.legal_reserve_rate,
+        "tope de reserva legal sobre el capital": inputs.legal_reserve_capital_cap_ratio,
+    }.items():
+        if not 0 <= rate <= 1:
+            errors.append(f"La tasa de {label} debe estar entre 0% y 100%.")
+    if inputs.subscribed_capital < 0:
+        errors.append("El capital suscrito no puede ser negativo.")
+    for label, rate in {
         "IVA de gastos operativos": inputs.operating_expense_vat_rate,
         "IVA de inversiones": inputs.investment_vat_rate,
     }.items():
@@ -158,6 +179,11 @@ def monthly_rate(annual_rate: float) -> float:
 
 
 def _growth_factor(annual_growth_rate: float, year_number: int) -> float:
+    """Factor acumulado de crecimiento.
+
+    ``annual_growth_rate`` se expresa como proporción (0.05 = 5 %), igual que en las
+    tablas de captura de la interfaz.
+    """
     return (1 + annual_growth_rate) ** (year_number - 1)
 
 
@@ -529,6 +555,17 @@ def calculate_scenario(
     initial_funding_need = initial_capex + initial_capex_vat + initial_working_capital
     equity_contribution = max(initial_funding_need - inputs.loan_amount, 0.0)
 
+    # Capital base del tope de reserva legal y acumulado de la apropiación anual.
+    subscribed_capital = (
+        inputs.subscribed_capital if inputs.subscribed_capital > 0 else equity_contribution
+    )
+    legal_reserve_cap = (
+        subscribed_capital * inputs.legal_reserve_capital_cap_ratio
+        if inputs.apply_ecuador_labor_benefits
+        else 0.0
+    )
+    accumulated_legal_reserve = 0.0
+
     for year in range(1, inputs.years + 1):
         revenue = float(annual_sales.loc[annual_sales["Linea"] == "Totales", f"Año {year}"].iloc[0])
         cogs = sum(
@@ -560,9 +597,22 @@ def calculate_scenario(
         depreciation = annual_depreciation[year - 1]
         ebit = ebitda - depreciation
         interest = float(annual_interest.get(year, 0.0))
-        profit_before_tax = ebit - interest
+        profit_before_participation = ebit - interest
+        worker_profit_sharing = (
+            max(profit_before_participation, 0.0) * inputs.worker_profit_sharing_rate
+            if inputs.apply_ecuador_labor_benefits
+            else 0.0
+        )
+        profit_before_tax = profit_before_participation - worker_profit_sharing
         income_tax = max(profit_before_tax, 0.0) * inputs.income_tax_rate
         net_income = profit_before_tax - income_tax
+        legal_reserve = 0.0
+        if net_income > 0 and legal_reserve_cap > 0:
+            legal_reserve = min(
+                net_income * inputs.legal_reserve_rate,
+                max(legal_reserve_cap - accumulated_legal_reserve, 0.0),
+            )
+            accumulated_legal_reserve += legal_reserve
 
         receivables = revenue * inputs.collection_days / 365
         inventory = cogs * inputs.inventory_days / 365
@@ -612,9 +662,12 @@ def calculate_scenario(
                 "Amortizaciones": depreciation,
                 "EBIT": ebit,
                 "Resultados financieros": interest,
+                "Utilidad antes de participación e impuestos": profit_before_participation,
+                "Participación trabajadores (15%)": worker_profit_sharing,
                 "Beneficio antes de impuestos": profit_before_tax,
                 "Impuestos": income_tax,
                 "Beneficio después de impuestos": net_income,
+                "Reserva legal (apropiación)": legal_reserve,
             }
         )
 
@@ -636,6 +689,7 @@ def calculate_scenario(
                 "Aportación de capital": equity_contribution if year == 1 else 0.0,
                 "Pago principal deuda": principal_payment,
                 "Pago intereses": interest,
+                "Participación trabajadores": worker_profit_sharing,
                 "Flujo neto año": net_cash_flow,
                 "Cash-Flow acumulado": cumulative_cash,
             }
@@ -676,7 +730,13 @@ def calculate_scenario(
                 gross_margin_month = monthly_revenue - monthly_cogs
                 ebitda_month = gross_margin_month - monthly_personnel_cost - monthly_opex
                 ebit_month = ebitda_month - monthly_depreciation
-                profit_before_tax_month = ebit_month - interest_month
+                profit_before_participation_month = ebit_month - interest_month
+                sharing_month = (
+                    max(profit_before_participation_month, 0.0) * inputs.worker_profit_sharing_rate
+                    if inputs.apply_ecuador_labor_benefits
+                    else 0.0
+                )
+                profit_before_tax_month = profit_before_participation_month - sharing_month
                 tax_month = max(profit_before_tax_month, 0.0) * inputs.income_tax_rate
                 net_income_month = profit_before_tax_month - tax_month
 
@@ -709,6 +769,8 @@ def calculate_scenario(
                         "Depreciación": monthly_depreciation,
                         "EBIT": ebit_month,
                         "Intereses": interest_month,
+                        "Utilidad antes de participación e impuestos": profit_before_participation_month,
+                        "Participación trabajadores": sharing_month,
                         "Resultado antes de impuestos": profit_before_tax_month,
                         "Impuesto a la renta": tax_month,
                         "Utilidad neta": net_income_month,
@@ -780,6 +842,11 @@ def calculate_scenario(
                 ]["Abono a capital"].sum()
             )
         equity_total = equity_contribution + float(annual_pnl[annual_pnl["Año"] <= year]["Beneficio después de impuestos"].sum())
+        reserves_to_date = float(
+            annual_pnl[annual_pnl["Año"] <= year]["Reserva legal (apropiación)"].sum()
+        )
+        capital_component = subscribed_capital
+        retained_component = equity_total - capital_component - reserves_to_date
         current_assets = (
             receivables + inventory + vat_credit + float(cash_row["Cash-Flow acumulado"])
         )
@@ -800,6 +867,9 @@ def calculate_scenario(
                 "IVA por pagar": vat_payable,
                 "Deuda corto plazo": next_principal,
                 "Deuda largo plazo": max(remaining_debt - next_principal, 0.0),
+                "Capital": capital_component,
+                "Reservas": reserves_to_date,
+                "Resultados acumulados": retained_component,
                 "Fondos propios": equity_total,
                 "TOTAL PASIVO + PATRIMONIO": total_liabilities + equity_total,
             }
@@ -864,6 +934,12 @@ def calculate_scenario(
         "annual_revenue": annual_revenue,
         "annual_ebitda": annual_ebitda,
         "annual_net_income": annual_net_income,
+        "annual_worker_profit_sharing": float(
+            annual_pnl["Participación trabajadores (15%)"].sum()
+        ),
+        "annual_legal_reserve": float(annual_pnl["Reserva legal (apropiación)"].sum()),
+        "subscribed_capital": subscribed_capital,
+        "legal_reserve_cap": legal_reserve_cap,
         "ending_cash": ending_cash,
         "equity_contribution": equity_contribution,
         "initial_funding_need": initial_funding_need,
@@ -1332,7 +1408,12 @@ def run_monte_carlo_simulation(
     cash_flows[:, 0] = -initial_funding
 
     annual_ebitda_base = annual_pnl["EBITDA"].values
-    ebitda_ratio = np.where(base_ebitda_y1 != 0, ebitda_y1_sim / base_ebitda_y1, 1.0)
+    # Se evita dividir por cero cuando el plan todavía no genera EBITDA: sin este guardia
+    # numpy emite "invalid value encountered in divide" con el plan en blanco.
+    if base_ebitda_y1 != 0:
+        ebitda_ratio = ebitda_y1_sim / base_ebitda_y1
+    else:
+        ebitda_ratio = np.ones_like(ebitda_y1_sim)
 
     for y in range(1, years + 1):
         sim_ebitda_y = annual_ebitda_base[y - 1] * ebitda_ratio

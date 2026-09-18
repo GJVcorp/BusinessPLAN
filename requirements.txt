@@ -1,7 +1,16 @@
-streamlit>=1.41
-pandas>=2.2
-numpy>=2.0
-numpy-financial>=1.0.0
-plotly>=5.24
-openpyxl>=3.1
-fpdf2>=2.8
+# Entorno verificado el 13/09/2026 con Python 3.11.0 (Windows).
+# Se declaran rangos compatibles con las versiones instaladas en .venv.
+streamlit>=1.41,<2
+pandas>=2.2,<4
+numpy>=2.0,<3
+numpy-financial>=1.0.0,<2
+plotly>=5.24,<7
+matplotlib>=3.9,<4
+openpyxl>=3.1,<4
+fpdf2>=2.8,<3
+
+# Cliente HTTP de ai_auditor.py para los proveedores de IA (Gemini y Groq).
+requests>=2.32,<3
+
+# Herramienta de mantenimiento, no requerida en ejecución:
+# pypdf>=5  # extracción del catálogo NIIF Supercias (assets/niif/)

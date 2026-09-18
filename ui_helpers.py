@@ -1,13 +1,72 @@
 from __future__ import annotations
 
 import json
-from typing import Any, cast
+import time
+from typing import Any, MutableMapping, cast
 
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
 from finance import BusinessInputs, MonteCarloResult
+
+
+def clic_repetido(
+    estado: MutableMapping[str, Any],
+    clave: str,
+    segundos: float = 25.0,
+    ahora: float | None = None,
+) -> bool:
+    """True si ese botón ya se pulsó hace menos de `segundos`.
+
+    Evita que varios clics seguidos —mientras la pantalla sigue ocupada— lancen consultas
+    duplicadas a los proveedores de IA y consuman cuota dos veces. La primera pulsación siempre
+    devuelve False y registra el instante.
+    """
+    momento = time.time() if ahora is None else ahora
+    marca = f"_ultimo_clic_{clave}"
+    try:
+        ultimo = float(estado.get(marca, 0.0) or 0.0)
+    except (TypeError, ValueError):
+        ultimo = 0.0
+    if momento - ultimo < segundos:
+        return True
+    estado[marca] = momento
+    return False
+
+
+def auditoria_bloqueada(estado: str | None) -> bool:
+    """El botón de auditoría se bloquea **solo** mientras hay una auditoría en curso.
+
+    Regla explícita para no repetir el defecto de dejar el botón bloqueado después de terminar:
+    cualquier estado terminal —o la ausencia de estado— lo habilita de nuevo, de modo que el
+    usuario pueda relanzar la auditoría o cambiar de modelo cuando quiera.
+    """
+    return estado == "en_curso"
+
+
+def descripcion_origen(metadata: dict | None) -> str:
+    """Frase que identifica **qué modelo** produjo el análisis.
+
+    El selector de la interfaz puede estar en "Auto (mejor disponible)", que es una intención, no
+    un modelo: el proveedor real se conoce recién al responder la cadena de respaldo y queda en
+    `metadata`. Esta frase informa el modelo y el proveedor efectivos, y distingue el respaldo
+    determinista local de una respuesta en vivo.
+    """
+    datos = metadata or {}
+    modelo = str(datos.get("model_label") or datos.get("model") or "modelo no identificado").strip()
+    proveedor = str(datos.get("provider") or "proveedor no identificado").strip()
+    # Las etiquetas del catálogo ya citan el proveedor ("GPT-OSS 120B — Groq"): no se repite.
+    referencia = modelo if proveedor.lower() in modelo.lower() else f"{modelo} ({proveedor})"
+    if datos.get("source") == "fallback_local":
+        return (
+            f"🧮 Análisis elaborado por {referencia}: "
+            "ningún proveedor de IA respondió, no se consumió cuota."
+        )
+    if datos.get("source") == "ai":
+        return f"🤖 Análisis elaborado por {referencia}, proveedor gratuito en vivo."
+    # Sin dato de origen no se afirma que hubo una consulta en vivo.
+    return f"Origen del análisis: {referencia}."
 
 
 def money(value: Any) -> str:

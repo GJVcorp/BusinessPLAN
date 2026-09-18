@@ -1,0 +1,1731 @@
+{
+  "source": "2026-09-13T22-50-48-811Z-0190102459001_2025_Estado_de_Resultado_Integral.layout.txt",
+  "form": "SCV.NIIF.6196.2025.1",
+  "sample_company": "LA POSTA S.A. (RUC 0190102459001)",
+  "catalog_total_rows": 246,
+  "duplicate_codes": 0,
+  "accounts": [
+    {
+      "code": "401",
+      "label": "INGRESOS DE ACTIVIDADES ORDINARIAS",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 22455.53
+    },
+    {
+      "code": "40101",
+      "label": "VENTA DE BIENES",
+      "level": 5,
+      "parent": "401",
+      "sample_2025": 19490.53
+    },
+    {
+      "code": "40102",
+      "label": "PRESTACION DE SERVICIOS",
+      "level": 5,
+      "parent": "401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "4010201",
+      "label": "INGRESOS POR ASESORÍA",
+      "level": 7,
+      "parent": "40102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "4010202",
+      "label": "INGRESOS POR ESTRUCTURACIÓN DE OFERTA PÚBLICA DE VALORES",
+      "level": 7,
+      "parent": "40102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "4010203",
+      "label": "INGRESOS POR ESTRUCTURACIÓN DE NEGOCIOS FIDUCIARIOS",
+      "level": 7,
+      "parent": "40102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "4010204",
+      "label": "OTROS",
+      "level": 7,
+      "parent": "40102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "40103",
+      "label": "CONTRATOS DE CONSTRUCCION",
+      "level": 5,
+      "parent": "401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "40104",
+      "label": "SUBVENCIONES DEL GOBIERNO",
+      "level": 5,
+      "parent": "401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "40105",
+      "label": "REGALÍAS",
+      "level": 5,
+      "parent": "401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "40106",
+      "label": "INTERESES",
+      "level": 5,
+      "parent": "401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "4010601",
+      "label": "INTERESES GENERADOS POR VENTAS A CREDITO",
+      "level": 7,
+      "parent": "40106",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "4010602",
+      "label": "INTERESES Y RENDIMIENTOS FINANCIEROS",
+      "level": 7,
+      "parent": "40106",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "4010603",
+      "label": "OTROS INTERESES GENERADOS",
+      "level": 7,
+      "parent": "40106",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "40107",
+      "label": "DIVIDENDOS",
+      "level": 5,
+      "parent": "401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "40108",
+      "label": "GANANCIA POR MEDICION A VALOR RAZONABLE DE ACTIVOS BIOLOGICOS",
+      "level": 5,
+      "parent": "401",
+      "sample_2025": 2965.0
+    },
+    {
+      "code": "40109",
+      "label": "INGRESOS POR COMISIONES, PRESTACIÓN DE SERVICIOS, CUSTODIA, REGISTRO, COMPENSACIÓN Y LIQUIDACIÓN",
+      "level": 5,
+      "parent": "401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "4010901",
+      "label": "COMISIONES GANADAS POR INTERMEDIACIÓN DE VALORES",
+      "level": 7,
+      "parent": "40109",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090101",
+      "label": "POR OPERACIONES BURSATILES",
+      "level": 9,
+      "parent": "4010901",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090103",
+      "label": "POR CONTRATOS DE UNDERWRITING",
+      "level": 9,
+      "parent": "4010901",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090104",
+      "label": "POR COMISIÓN EN OPERACIONES",
+      "level": 9,
+      "parent": "4010901",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090105",
+      "label": "POR INSCRIPCIONES",
+      "level": 9,
+      "parent": "4010901",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090106",
+      "label": "POR MANTENIMIENTO DE INSCRIPCIÓN",
+      "level": 9,
+      "parent": "4010901",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "4010902",
+      "label": "POR PRESTACIÓN DE SERVICIOS DE ADMINISTRACIÓN Y MANEJO",
+      "level": 7,
+      "parent": "40109",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090201",
+      "label": "PORTAFOLIO DE TERCEROS",
+      "level": 9,
+      "parent": "4010902",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090202",
+      "label": "FONDOS ADMINISTRADOS",
+      "level": 9,
+      "parent": "4010902",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090203",
+      "label": "FONDOS COLECTIVOS",
+      "level": 9,
+      "parent": "4010902",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090204",
+      "label": "TITULARIZACIÓN",
+      "level": 9,
+      "parent": "4010902",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090205",
+      "label": "FIDEICOMISOS MERCANTILES",
+      "level": 9,
+      "parent": "4010902",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090206",
+      "label": "ENCARGOS FIDUCIARIOS",
+      "level": 9,
+      "parent": "4010902",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090207",
+      "label": "POR CALIFICACION DE RIESGO",
+      "level": 9,
+      "parent": "4010902",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090208",
+      "label": "POR REPRESENTACION DE OBLIGACIONISTAS",
+      "level": 9,
+      "parent": "4010902",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "4010903",
+      "label": "CUSTODIA, REGISTRO, COMPENSACIÓN Y LIQUIDACIÓN",
+      "level": 7,
+      "parent": "40109",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090301",
+      "label": "CUSTODIA VALORES MATERIALIZADOS",
+      "level": 9,
+      "parent": "4010903",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090302",
+      "label": "CUSTODIA VALORES DESMATERIALIZADOS",
+      "level": 9,
+      "parent": "4010903",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090303",
+      "label": "COMPENSACIÓN Y LIQUIDACIÓN DE VALORES",
+      "level": 9,
+      "parent": "4010903",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "401090304",
+      "label": "OTROS",
+      "level": 9,
+      "parent": "4010903",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "40110",
+      "label": "INGRESOS FINANCIEROS",
+      "level": 5,
+      "parent": "401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "4011001",
+      "label": "DIVIDENDOS",
+      "level": 7,
+      "parent": "40110",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "4011002",
+      "label": "INTERESES FINANCIEROS",
+      "level": 7,
+      "parent": "40110",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "4011003",
+      "label": "GANANCIA EN INVERSIONES EN ASOCIADAS / SUBSIDIARIAS Y OTRAS",
+      "level": 7,
+      "parent": "40110",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "4011004",
+      "label": "VALUACION DE INSTRUMENTOS FINANCIEROS A VALOR RAZONABLE CON CAMBIO EN RESULTADOS",
+      "level": 7,
+      "parent": "40110",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "4011005",
+      "label": "GANANCIA EN VENTA DE TITULOS VALORES",
+      "level": 7,
+      "parent": "40110",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "4011006",
+      "label": "OTROS INGRESOS FINANCIEROS",
+      "level": 7,
+      "parent": "40110",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "40112",
+      "label": "(-) DESCUENTO EN VENTAS",
+      "level": 5,
+      "parent": "401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "40113",
+      "label": "(-) DEVOLUCIONES EN VENTAS",
+      "level": 5,
+      "parent": "401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "40114",
+      "label": "(-) BONIFICACIÓN EN PRODUCTO",
+      "level": 5,
+      "parent": "401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "40115",
+      "label": "(-) OTRAS REBAJAS COMERCIALES",
+      "level": 5,
+      "parent": "401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "40116",
+      "label": "UTILIDAD EN CAMBIO",
+      "level": 5,
+      "parent": "401",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "402",
+      "label": "GANANCIA BRUTA",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 16584.71
+    },
+    {
+      "code": "403",
+      "label": "OTROS INGRESOS",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "40301",
+      "label": "GANANCIA EN VENTA DE PROPIEDAD, PLANTA Y EQUIPO",
+      "level": 5,
+      "parent": "403",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "40302",
+      "label": "GANANCIA EN VENTA DE ACTIVOS BIOLÓGICOS",
+      "level": 5,
+      "parent": "403",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "40303",
+      "label": "OTROS",
+      "level": 5,
+      "parent": "403",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "501",
+      "label": "COSTO DE VENTAS Y PRODUCCIÓN",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 5870.82
+    },
+    {
+      "code": "50101",
+      "label": "MATERIALES UTILIZADOS O PRODUCTOS VENDIDOS",
+      "level": 5,
+      "parent": "501",
+      "sample_2025": 5870.82
+    },
+    {
+      "code": "5010101",
+      "label": "(+) INVENTARIO INICIAL DE BIENES NO PRODUCIDOS POR LA COMPAÑIA",
+      "level": 7,
+      "parent": "50101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010102",
+      "label": "(+) COMPRAS NETAS LOCALES DE BIENES NO PRODUCIDOS POR LA COMPAÑIA",
+      "level": 7,
+      "parent": "50101",
+      "sample_2025": 2870.82
+    },
+    {
+      "code": "5010103",
+      "label": "(+) IMPORTACIONES DE BIENES NO PRODUCIDOS POR LA COMPAÑIA",
+      "level": 7,
+      "parent": "50101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010104",
+      "label": "(-) INVENTARIO FINAL DE BIENES NO PRODUCIDOS POR LA COMPAÑIA",
+      "level": 7,
+      "parent": "50101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010105",
+      "label": "(+) INVENTARIO INICIAL DE MATERIA PRIMA",
+      "level": 7,
+      "parent": "50101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010106",
+      "label": "(+) COMPRAS NETAS LOCALES DE MATERIA PRIMA",
+      "level": 7,
+      "parent": "50101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010107",
+      "label": "(+) IMPORTACIONES DE MATERIA PRIMA",
+      "level": 7,
+      "parent": "50101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010108",
+      "label": "(-) INVENTARIO FINAL DE MATERIA PRIMA",
+      "level": 7,
+      "parent": "50101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010109",
+      "label": "(+) INVENTARIO INICIAL DE PRODUCTOS EN PROCESO",
+      "level": 7,
+      "parent": "50101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010110",
+      "label": "(-) INVENTARIO FINAL DE PRODUCTOS EN PROCESO",
+      "level": 7,
+      "parent": "50101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010111",
+      "label": "(+) INVENTARIO INICIAL PRODUCTOS TERMINADOS",
+      "level": 7,
+      "parent": "50101",
+      "sample_2025": 3000.0
+    },
+    {
+      "code": "5010112",
+      "label": "(-) INVENTARIO FINAL DE PRODUCTOS TERMINADOS",
+      "level": 7,
+      "parent": "50101",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "50102",
+      "label": "(+) MANO DE OBRA DIRECTA",
+      "level": 5,
+      "parent": "501",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010201",
+      "label": "SUELDOS Y BENEFICIOS SOCIALES",
+      "level": 7,
+      "parent": "50102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010202",
+      "label": "GASTOS PLANES DE BENEFICIOS A EMPLEADOS",
+      "level": 7,
+      "parent": "50102",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "50103",
+      "label": "(+) MANO DE OBRA INDIRECTA",
+      "level": 5,
+      "parent": "501",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010301",
+      "label": "SUELDOS Y BENEFICIOS SOCIALES",
+      "level": 7,
+      "parent": "50103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010302",
+      "label": "GASTO PLANES DE BENEFICIOS A EMPLEADOS",
+      "level": 7,
+      "parent": "50103",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "50104",
+      "label": "(+) OTROS COSTOS INDIRECTOS DE FABRICACION",
+      "level": 5,
+      "parent": "501",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010401",
+      "label": "DEPRECIACIÓN PROPIEDADES, PLANTA Y EQUIPO",
+      "level": 7,
+      "parent": "50104",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010402",
+      "label": "DETERIORO O PERDIDAS DE ACTIVOS BIOLOGICOS",
+      "level": 7,
+      "parent": "50104",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010403",
+      "label": "DETERIORO DE PROPIEDAD, PLANTA Y EQUIPO",
+      "level": 7,
+      "parent": "50104",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010404",
+      "label": "EFECTO VALOR NETO DE REALIZACION DE INVENTARIOS",
+      "level": 7,
+      "parent": "50104",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010405",
+      "label": "GASTO POR GARANTIAS EN VENTA DE PRODUCTOS O SERVICIOS",
+      "level": 7,
+      "parent": "50104",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010406",
+      "label": "MANTENIMIENTO Y REPARACIONES",
+      "level": 7,
+      "parent": "50104",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010407",
+      "label": "SUMINISTROS MATERIALES Y REPUESTOS",
+      "level": 7,
+      "parent": "50104",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010408",
+      "label": "OTROS COSTOS DE PRODUCCIÓN",
+      "level": 7,
+      "parent": "50104",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "50105",
+      "label": "COSTOS DE CONTRATOS DE CONSTRUCCIONES",
+      "level": 5,
+      "parent": "501",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5010501",
+      "label": "COSTOS DE ACUERDO A PORCENTAJES O GRADOS DE TERMINACIÓN",
+      "level": 7,
+      "parent": "50105",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502",
+      "label": "GASTOS",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 6785.98
+    },
+    {
+      "code": "50201",
+      "label": "GASTOS DE VENTA",
+      "level": 5,
+      "parent": "502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020101",
+      "label": "SUELDOS, SALARIOS Y DEMÁS REMUNERACIONES",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020102",
+      "label": "APORTES A LA SEGURIDAD SOCIAL (INCLUIDO FONDO DE RESERVA)",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020103",
+      "label": "BENEFICIOS SOCIALES E INDEMNIZACIONES",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020104",
+      "label": "GASTO PLANES DE BENEFICIOS A EMPLEADOS",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020105",
+      "label": "HONORARIOS, COMISIONES Y DIETAS A PERSONAS NATURALES",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020106",
+      "label": "REMUNERACIONES A OTROS TRABAJADORES AUTÓNOMOS",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020107",
+      "label": "HONORARIOS A EXTRANJEROS POR SERVICIOS OCASIONALES",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020108",
+      "label": "MANTENIMIENTO Y REPARACIONES",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020109",
+      "label": "ARRENDAMIENTO",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020110",
+      "label": "COMISIONES",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020111",
+      "label": "PROMOCIÓN Y PUBLICIDAD",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020112",
+      "label": "COMBUSTIBLES",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020113",
+      "label": "LUBRICANTES",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020114",
+      "label": "SEGUROS Y REASEGUROS (PRIMAS Y CESIONES)",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020115",
+      "label": "TRANSPORTE",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020116",
+      "label": "GASTOS DE GESTIÓN (AGASAJOS A ACCIONISTAS, TRABAJADORES Y CLIENTES)",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020117",
+      "label": "GASTOS DE VIAJE",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020118",
+      "label": "AGUA, ENERGÍA, LUZ, Y TELECOMUNICACIONES",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020119",
+      "label": "NOTARIOS Y REGISTRADORES DE LA PROPIEDAD O MERCANTILES",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020120",
+      "label": "DEPRECIACIONES:",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502012001",
+      "label": "PROPIEDADES, PLANTA Y EQUIPO",
+      "level": 9,
+      "parent": "5020120",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502012002",
+      "label": "PROPIEDADES DE INVERSIÓN",
+      "level": 9,
+      "parent": "5020120",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502012003",
+      "label": "ACTIVOS POR DERECHO DE USO",
+      "level": 9,
+      "parent": "5020120",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020121",
+      "label": "AMORTIZACIONES",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502012101",
+      "label": "INTANGIBLES",
+      "level": 9,
+      "parent": "5020121",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502012102",
+      "label": "OTROS ACTIVOS",
+      "level": 9,
+      "parent": "5020121",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020122",
+      "label": "GASTO DETERIORO",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502012201",
+      "label": "PROPIEDADES, PLANTA Y EQUIPO",
+      "level": 9,
+      "parent": "5020122",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502012202",
+      "label": "INVENTARIOS",
+      "level": 9,
+      "parent": "5020122",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502012203",
+      "label": "INSTRUMENTOS FINANCIEROS",
+      "level": 9,
+      "parent": "5020122",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502012204",
+      "label": "INTANGIBLES",
+      "level": 9,
+      "parent": "5020122",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502012205",
+      "label": "CUENTAS POR COBRAR",
+      "level": 9,
+      "parent": "5020122",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502012206",
+      "label": "OTROS ACTIVOS",
+      "level": 9,
+      "parent": "5020122",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502012207",
+      "label": "DERECHOS DE USO POR ACTIVOS ARRENDADOS",
+      "level": 9,
+      "parent": "5020122",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020123",
+      "label": "GASTOS POR CANTIDADES ANORMALES DE UTILIZACION EN EL PROCESO DE PRODUCCIÓN:",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502012301",
+      "label": "MANO DE OBRA",
+      "level": 9,
+      "parent": "5020123",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502012302",
+      "label": "MATERIALES",
+      "level": 9,
+      "parent": "5020123",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502012303",
+      "label": "COSTOS DE PRODUCCION",
+      "level": 9,
+      "parent": "5020123",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020124",
+      "label": "GASTO POR REESTRUCTURACION",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020125",
+      "label": "VALOR NETO DE REALIZACION DE INVENTARIOS",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020126",
+      "label": "GASTO IMPUESTO A LA RENTA (ACTIVOS Y PASIVOS DIFERIDOS)",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020127",
+      "label": "SUMINISTROS Y MATERIALES",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020128",
+      "label": "OTROS GASTOS",
+      "level": 7,
+      "parent": "50201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "50202",
+      "label": "GASTOS ADMINISTRATIVOS",
+      "level": 5,
+      "parent": "502",
+      "sample_2025": 6030.61
+    },
+    {
+      "code": "5020201",
+      "label": "SUELDOS, SALARIOS Y DEMÁS REMUNERACIONES",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020202",
+      "label": "APORTES A LA SEGURIDAD SOCIAL (INCLUIDO FONDO DE RESERVA)",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020203",
+      "label": "BENEFICIOS SOCIALES E INDEMNIZACIONES",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020204",
+      "label": "GASTO PLANES DE BENEFICIOS A EMPLEADOS",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020205",
+      "label": "HONORARIOS, COMISIONES Y DIETAS A PERSONAS NATURALES",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020206",
+      "label": "REMUNERACIONES A OTROS TRABAJADORES AUTÓNOMOS",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 29.0
+    },
+    {
+      "code": "5020207",
+      "label": "HONORARIOS A EXTRANJEROS POR SERVICIOS OCASIONALES",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020208",
+      "label": "MANTENIMIENTO Y REPARACIONES",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 100.0
+    },
+    {
+      "code": "5020209",
+      "label": "ARRENDAMIENTO",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020210",
+      "label": "COMISIONES",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020211",
+      "label": "PROMOCIÓN Y PUBLICIDAD",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020212",
+      "label": "COMBUSTIBLES",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 176.98
+    },
+    {
+      "code": "5020213",
+      "label": "LUBRICANTES",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020214",
+      "label": "SEGUROS Y REASEGUROS (PRIMAS Y CESIONES)",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020215",
+      "label": "TRANSPORTE",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020216",
+      "label": "GASTOS DE GESTIÓN (AGASAJOS A ACCIONISTAS, TRABAJADORES Y CLIENTES)",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020217",
+      "label": "GASTOS DE VIAJE",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020218",
+      "label": "AGUA, ENERGÍA, LUZ, Y TELECOMUNICACIONES",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 109.09
+    },
+    {
+      "code": "5020219",
+      "label": "NOTARIOS Y REGISTRADORES DE LA PROPIEDAD O MERCANTILES",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020220",
+      "label": "IMPUESTOS, CONTRIBUCIONES Y OTROS",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 4855.74
+    },
+    {
+      "code": "5020221",
+      "label": "DEPRECIACIONES",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502022101",
+      "label": "PROPIEDADES, PLANTA Y EQUIPO",
+      "level": 9,
+      "parent": "5020221",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502022102",
+      "label": "PROPIEDADES DE INVERSIÓN",
+      "level": 9,
+      "parent": "5020221",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502022103",
+      "label": "ACTIVOS POR DERECHO DE USO",
+      "level": 9,
+      "parent": "5020221",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020222",
+      "label": "AMORTIZACIONES",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502022201",
+      "label": "INTANGIBLES",
+      "level": 9,
+      "parent": "5020222",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502022202",
+      "label": "OTROS ACTIVOS",
+      "level": 9,
+      "parent": "5020222",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020223",
+      "label": "GASTO DETERIORO:",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502022301",
+      "label": "PROPIEDADES, PLANTA Y EQUIPO",
+      "level": 9,
+      "parent": "5020223",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502022302",
+      "label": "INVENTARIOS",
+      "level": 9,
+      "parent": "5020223",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502022303",
+      "label": "INSTRUMENTOS FINANCIEROS",
+      "level": 9,
+      "parent": "5020223",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502022304",
+      "label": "INTANGIBLES",
+      "level": 9,
+      "parent": "5020223",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502022305",
+      "label": "CUENTAS POR COBRAR",
+      "level": 9,
+      "parent": "5020223",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502022306",
+      "label": "OTROS ACTIVOS",
+      "level": 9,
+      "parent": "5020223",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502022307",
+      "label": "DERECHOS DE USO POR ACTIVOS ARRENDADOS",
+      "level": 9,
+      "parent": "5020223",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020224",
+      "label": "GASTOS POR CANTIDADES ANORMALES DE UTILIZACION EN EL PROCESO DE PRODUCCIÓN",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502022401",
+      "label": "MANO DE OBRA",
+      "level": 9,
+      "parent": "5020224",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502022402",
+      "label": "MATERIALES",
+      "level": 9,
+      "parent": "5020224",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502022403",
+      "label": "COSTOS DE PRODUCCION",
+      "level": 9,
+      "parent": "5020224",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020225",
+      "label": "GASTO POR REESTRUCTURACION",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020226",
+      "label": "VALOR NETO DE REALIZACION DE INVENTARIOS",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020227",
+      "label": "GASTO IMPUESTO A LA RENTA (ACTIVOS Y PASIVOS DIFERIDOS)",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020228",
+      "label": "SUMINISTROS Y MATERIALES",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 341.61
+    },
+    {
+      "code": "5020229",
+      "label": "OTROS GASTOS",
+      "level": 7,
+      "parent": "50202",
+      "sample_2025": 418.19
+    },
+    {
+      "code": "50203",
+      "label": "GASTOS FINANCIEROS",
+      "level": 5,
+      "parent": "502",
+      "sample_2025": 755.37
+    },
+    {
+      "code": "5020301",
+      "label": "INTERESES",
+      "level": 7,
+      "parent": "50203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030101",
+      "label": "INTERESES POR PRESTAMOS",
+      "level": 9,
+      "parent": "5020301",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030102",
+      "label": "INTERESES POR ARRENDAMIENTOS",
+      "level": 9,
+      "parent": "5020301",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030103",
+      "label": "INTERESES POR VALORES EMITIDOS",
+      "level": 9,
+      "parent": "5020301",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030104",
+      "label": "OTROS INTERESES",
+      "level": 9,
+      "parent": "5020301",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020302",
+      "label": "COMISIONES",
+      "level": 7,
+      "parent": "50203",
+      "sample_2025": 5.37
+    },
+    {
+      "code": "502030201",
+      "label": "COMISIONES PAGADAS POR INTERMEDIACIÓN DE VALORES:",
+      "level": 9,
+      "parent": "5020302",
+      "sample_2025": 5.37
+    },
+    {
+      "code": "50203020101",
+      "label": "POR OPERACIONES BURSATILES",
+      "level": 11,
+      "parent": "502030201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "50203020103",
+      "label": "POR CONTRATOS DE UNDERWRITING",
+      "level": 11,
+      "parent": "502030201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "50203020104",
+      "label": "POR COMISIÓN EN OPERACIONES",
+      "level": 11,
+      "parent": "502030201",
+      "sample_2025": 5.37
+    },
+    {
+      "code": "50203020105",
+      "label": "POR INSCRIPCIONES",
+      "level": 11,
+      "parent": "502030201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "50203020106",
+      "label": "POR MANTENIMIENTO DE INSCRIPCIÓN",
+      "level": 11,
+      "parent": "502030201",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020303",
+      "label": "POR PRESTACIÓN DE SERVICIOS DE ADMINISTRACIÓN Y MANEJO",
+      "level": 7,
+      "parent": "50203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030301",
+      "label": "PORTAFOLIO DE TERCEROS",
+      "level": 9,
+      "parent": "5020303",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030302",
+      "label": "FONDOS ADMINISTRADOS",
+      "level": 9,
+      "parent": "5020303",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030303",
+      "label": "FONDOS COLECTIVOS",
+      "level": 9,
+      "parent": "5020303",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030304",
+      "label": "TITULARIZACIÓN",
+      "level": 9,
+      "parent": "5020303",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030305",
+      "label": "FIDEICOMISOS MERCANTILES",
+      "level": 9,
+      "parent": "5020303",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030306",
+      "label": "ENCARGOS FIDUCIARIOS",
+      "level": 9,
+      "parent": "5020303",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030307",
+      "label": "POR CALIFICACION DE RIESGO",
+      "level": 9,
+      "parent": "5020303",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030308",
+      "label": "POR REPRESENTACION DE OBLIGACIONISTAS",
+      "level": 9,
+      "parent": "5020303",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020304",
+      "label": "CUSTODIA, REGISTRO, COMPENSACIÓN Y LIQUIDACIÓN",
+      "level": 7,
+      "parent": "50203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030401",
+      "label": "CUSTODIA VALORES MATERIALIZADOS",
+      "level": 9,
+      "parent": "5020304",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030402",
+      "label": "CUSTODIA VALORES DESMATERIALIZADOS",
+      "level": 9,
+      "parent": "5020304",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030403",
+      "label": "COMPENSACIÓN Y LIQUIDACIÓN DE VALORES",
+      "level": 9,
+      "parent": "5020304",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030404",
+      "label": "OTROS",
+      "level": 9,
+      "parent": "5020304",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020305",
+      "label": "GASTOS POR SERVICIOS DE ASESORIA Y ESTRUCTURACION",
+      "level": 7,
+      "parent": "50203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030501",
+      "label": "POR ASESORÍA",
+      "level": 9,
+      "parent": "5020305",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030502",
+      "label": "POR ESTRUCTURACIÓN DE OFERTA PÚBLICA DE VALORES",
+      "level": 9,
+      "parent": "5020305",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030503",
+      "label": "POR ESTRUCTURACIÓN DE NEGOCIOS FIDUCIARIOS",
+      "level": 9,
+      "parent": "5020305",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "502030504",
+      "label": "OTROS",
+      "level": 9,
+      "parent": "5020305",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020306",
+      "label": "GASTOS DE FINANCIAMIENTO DE ACTIVOS",
+      "level": 7,
+      "parent": "50203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020307",
+      "label": "DIFERENCIA EN CAMBIO",
+      "level": 7,
+      "parent": "50203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020308",
+      "label": "VALUACION DE INSTRUMENTOS FINANCIEROS A VALOR RAZONABLE CON CAMBIO EN RESULTADOS",
+      "level": 7,
+      "parent": "50203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020309",
+      "label": "PERDIDA EN VENTA DE TITULOS VALORES",
+      "level": 7,
+      "parent": "50203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020310",
+      "label": "PERDIDA EN VENTA DE PROPIEDAD, PLANTA Y EQUIPO",
+      "level": 7,
+      "parent": "50203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020311",
+      "label": "PERDIDA EN VENTA DE ACTIVOS BIOLOGICOS",
+      "level": 7,
+      "parent": "50203",
+      "sample_2025": 750.0
+    },
+    {
+      "code": "5020312",
+      "label": "OTROS GASTOS FINANCIEROS",
+      "level": 7,
+      "parent": "50203",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "50204",
+      "label": "OTROS GASTOS",
+      "level": 5,
+      "parent": "502",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020401",
+      "label": "PERDIDA EN INVERSIONES EN ASOCIADAS / SUBSIDIARIAS Y OTRAS",
+      "level": 7,
+      "parent": "50204",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "5020402",
+      "label": "OTROS",
+      "level": 7,
+      "parent": "50204",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "600",
+      "label": "GANANCIA (PÉRDIDA) ANTES DE 15% A TRABAJADORES E IMPUESTO A LA RENTA DE OPERACIONES CONTINUADAS",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 9798.73
+    },
+    {
+      "code": "601",
+      "label": "15% PARTICIPACIÓN TRABAJADORES",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "602",
+      "label": "GANANCIA (PÉRDIDA) ANTES DE IMPUESTOS",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 9798.73
+    },
+    {
+      "code": "603",
+      "label": "IMPUESTO A LA RENTA CAUSADO",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "604",
+      "label": "GANANCIA (PÉRDIDA) DE OPERACIONES CONTINUADAS ANTES DEL IMPUESTO DIFERIDO",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "605",
+      "label": "(-) GASTO POR IMPUESTO DIFERIDO",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "606",
+      "label": "(+) INGRESO POR IMPUESTO DIFERIDO",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "607",
+      "label": "GANANCIA (PERDIDA) DE OPERACIONES CONTINUADAS",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "700",
+      "label": "INGRESOS POR OPERACIONES DISCONTINUADAS",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "701",
+      "label": "GASTOS POR OPERACIONES DISCONTINUADAS",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "702",
+      "label": "GANANCIA (PÉRDIDA) ANTES DE 15% A TRABAJADORES E IMPUESTO A LA RENTA DE OPERACIONES DISCONTINUADAS",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "703",
+      "label": "15% PARTICIPACIÓN TRABAJADORES",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "704",
+      "label": "GANANCIA (PÉRDIDA) ANTES DE IMPUESTOS DE OPERACIONES DISCONTINUADAS",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "705",
+      "label": "IMPUESTO A LA RENTA CAUSADO",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "706",
+      "label": "GANANCIA (PÉRDIDA) DE OPERACIONES DISCONTINUADAS",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "707",
+      "label": "GANANCIA (PÉRDIDA) NETA DEL PERIODO",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 9798.73
+    },
+    {
+      "code": "800",
+      "label": "OTRO RESULTADO INTEGRAL",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "80001",
+      "label": "COMPONENTES DEL OTRO RESULTADO INTEGRAL",
+      "level": 5,
+      "parent": "800",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "80002",
+      "label": "DIFERENCIA DE CAMBIO POR CONVERSIÓN",
+      "level": 5,
+      "parent": "800",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "80003",
+      "label": "VALUACIÓN DE ACTIVOS FINANCIEROS A VALOR RAZONABLE CON CAMBIO EN OTRO RESULTADO INTEGRAL",
+      "level": 5,
+      "parent": "800",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "80004",
+      "label": "GANANCIAS POR REVALUACIÓN DE PROPIEDADES, PLANTA Y EQUIPO",
+      "level": 5,
+      "parent": "800",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "80005",
+      "label": "GANANCIAS (PÉRDIDAS) ACTUARIALES POR PLANES DE BENEFICIOS DEFINIDOS",
+      "level": 5,
+      "parent": "800",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "80006",
+      "label": "REVERSION DEL DETERIORO (PÉRDIDA POR DETERIORO) DE UN ACTIVO REVALUADO",
+      "level": 5,
+      "parent": "800",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "80007",
+      "label": "PARTICIPACION DE OTRO RESULTADO INTEGRAL DE ASOCIADAS",
+      "level": 5,
+      "parent": "800",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "80008",
+      "label": "IMPUESTO SOBRE LAS GANANCIAS RELATIVO A OTRO RESULTADO INTEGRAL",
+      "level": 5,
+      "parent": "800",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "80009",
+      "label": "OTROS (DETALLAR EN NOTAS)",
+      "level": 5,
+      "parent": "800",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "801",
+      "label": "RESULTADO INTEGRAL TOTAL DEL AÑO",
+      "level": 3,
+      "parent": "",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "80101",
+      "label": "PROPIETARIOS DE LA CONTROLADORA",
+      "level": 5,
+      "parent": "801",
+      "sample_2025": 0.0
+    },
+    {
+      "code": "80102",
+      "label": "PARTICIPACION NO CONTROLADORA (INFORMATIVO)",
+      "level": 5,
+      "parent": "801",
+      "sample_2025": 0.0
+    }
+  ]
+}

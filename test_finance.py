@@ -54,6 +54,14 @@ def sample_inputs(*, investment_year: int = 1) -> BusinessInputs:
     )
 
 
+def setUpModule():
+    """Aísla esta suite del entorno real: sin .env y con contador de cuota en memoria."""
+    import ai_providers
+    from ai_quota import QuotaBudget
+
+    ai_providers.ENV_AUTOLOAD = False
+    ai_providers.BUDGET = QuotaBudget()
+
 class FinanceTests(unittest.TestCase):
     def test_effective_annual_rate_is_used_in_amortization(self):
         schedule = build_amortization_schedule(10_000, 0.12, 12)
@@ -278,7 +286,7 @@ class FinanceTests(unittest.TestCase):
         self.assertLessEqual(mc_res.p50_npv, mc_res.p90_npv)
 
     def test_monte_carlo_fallback_verdict_is_not_favorable_with_negative_metrics(self):
-        with mock.patch("ai_auditor.call_gemini_api", return_value=""):
+        with mock.patch("ai_providers.chat", return_value=""):
             result = ai_auditor.generate_monte_carlo_interpretation(
                 {
                     "success_probability": 0.0,
@@ -299,6 +307,9 @@ class FinanceTests(unittest.TestCase):
         self.assertEqual(result["metadata"]["source"], "fallback_local")
 
     def test_run_ai_audit_reports_fallback_warning_when_provider_fails(self):
+        import ai_providers
+
+        ai_providers.reset_all_limits()
         draft = {
             "company_name": "Empresa de prueba",
             "base_revenue": 100_000.0,
@@ -309,7 +320,7 @@ class FinanceTests(unittest.TestCase):
         }
 
         with mock.patch.dict("os.environ", {"GEMINI_API_KEY": "fake-key"}, clear=False):
-            with mock.patch("ai_auditor.requests.post", side_effect=RuntimeError("fallo proveedor")):
+            with mock.patch("ai_providers.requests.post", side_effect=RuntimeError("fallo proveedor")):
                 result = ai_auditor.run_ai_audit(draft, assistant_choice="Gemini 2.5 Flash")
 
         self.assertEqual(result["metadata"]["source"], "fallback_local")
@@ -390,6 +401,68 @@ class FinanceTests(unittest.TestCase):
         base = calculate_scenario(inputs)
         pnl = base["annual_pnl"]
         self.assertGreater(pnl["Resultados financieros"].iloc[0], 0)
+
+    def test_worker_participation_and_legal_reserve_are_applied(self):
+        inputs = replace(sample_inputs(), subscribed_capital=1_000.0)
+        result = calculate_scenario(inputs)
+        pnl = result["annual_pnl"].set_index("Año")
+        for _, row in pnl.iterrows():
+            base = row["Utilidad antes de participación e impuestos"]
+            expected_sharing = max(base, 0.0) * 0.15
+            self.assertAlmostEqual(
+                row["Participación trabajadores (15%)"], expected_sharing, places=6
+            )
+            self.assertAlmostEqual(
+                row["Beneficio antes de impuestos"], base - expected_sharing, places=6
+            )
+            self.assertAlmostEqual(
+                row["Impuestos"],
+                max(base - expected_sharing, 0.0) * inputs.income_tax_rate,
+                places=6,
+            )
+            self.assertAlmostEqual(
+                row["Beneficio después de impuestos"],
+                row["Beneficio antes de impuestos"] - row["Impuestos"],
+                places=6,
+            )
+        # La reserva legal es una apropiación: no altera el resultado ni descuadra el balance.
+        self.assertLessEqual(
+            pnl["Reserva legal (apropiación)"].sum(), 1_000.0 * 0.20 + 1e-6
+        )
+        self.assertAlmostEqual(
+            result["annual_legal_reserve"],
+            pnl["Reserva legal (apropiación)"].sum(),
+            places=6,
+        )
+        balance = result["balance_sheet"]
+        for _, row in balance.iterrows():
+            self.assertAlmostEqual(
+                row["TOTAL ACTIVO"], row["TOTAL PASIVO + PATRIMONIO"], places=6
+            )
+            self.assertAlmostEqual(
+                row["Capital"] + row["Reservas"] + row["Resultados acumulados"],
+                row["Fondos propios"],
+                places=6,
+            )
+
+    def test_legal_reserve_stops_at_capital_cap(self):
+        inputs = replace(
+            sample_inputs(), subscribed_capital=200.0, legal_reserve_rate=0.50
+        )
+        result = calculate_scenario(inputs)
+        reserve_total = result["annual_pnl"]["Reserva legal (apropiación)"].sum()
+        self.assertGreater(reserve_total, 0.0)
+        self.assertAlmostEqual(reserve_total, 200.0 * 0.20, places=6)
+
+    def test_participation_and_reserve_are_disabled_outside_ecuador_regime(self):
+        inputs = replace(sample_inputs(), apply_ecuador_labor_benefits=False)
+        result = calculate_scenario(inputs)
+        self.assertEqual(
+            result["annual_pnl"]["Participación trabajadores (15%)"].sum(), 0.0
+        )
+        self.assertEqual(
+            result["annual_pnl"]["Reserva legal (apropiación)"].sum(), 0.0
+        )
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from io import BytesIO
 from pathlib import Path
 from typing import Dict
@@ -12,7 +13,9 @@ from fpdf import FPDF
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+import niif_mapping
 from finance import BusinessInputs
+from legal_constraints import PROJECTION_FOOTER_TAG, PROJECTION_NOTICE
 
 
 ACCENT = "#1F4E78"
@@ -312,6 +315,28 @@ PDF_TEXT_REPLACEMENTS = str.maketrans(
         "…": "...",
         "€": "EUR",
         "\u00a0": " ",
+        # Espacios exóticos que intercalan los modelos y que las fuentes base no tienen: sin este
+        # mapa, `latin-1` los sustituye por "?" dentro del PDF (por ejemplo "USD?204,500").
+        "\u1680": " ",
+        "\u2000": " ",
+        "\u2001": " ",
+        "\u2002": " ",
+        "\u2003": " ",
+        "\u2004": " ",
+        "\u2005": " ",
+        "\u2006": " ",
+        "\u2007": " ",
+        "\u2008": " ",
+        "\u2009": " ",
+        "\u200a": " ",
+        "\u202f": " ",
+        "\u205f": " ",
+        "\u3000": " ",
+        "\u200b": "",
+        "\u200c": "",
+        "\u200d": "",
+        "\u2060": "",
+        "\ufeff": "",
     }
 )
 
@@ -366,9 +391,9 @@ def _draw_pdf_footer(
     pdf.set_xy(margin_l, y_pos + 1.5)
     pdf.set_font("Helvetica", "I", 7.5)
     
-    clean_title = (report_title or "Business Plan Studio").encode('latin-1', 'replace').decode('latin-1')
+    clean_title = _pdf_safe_text(report_title or "Business Plan Studio")
     page_str = f"Pág. {current_page}" if total_pages <= 1 else f"Pág. {current_page} de {total_pages}"
-    left_str = f"{clean_title}  |  {page_str}"
+    left_str = f"{clean_title} · {PROJECTION_FOOTER_TAG}  |  {page_str}"
     pdf.cell(content_w * 0.48, 4.0, left_str, align="L")
     
     link_url = "https://www.youtube.com/shorts/hdSugISiGcE"
@@ -1950,13 +1975,17 @@ def create_investment_report_pdf(
         pdf.multi_cell(250, 5.0, _pdf_safe_text(fdesc))
 
     # =========================================================================
-    # PÁGINA 13: TRAYECTORIA DE VENTAS (5 Años)
+    # PÁGINA 13: TRAYECTORIA DE VENTAS (HORIZONTE CONFIGURADO)
     # =========================================================================
+    pnl_base = base_result["annual_pnl"]
+    base_revenue_series = [float(value) for value in pnl_base["Ventas"].tolist()]
+    revenue_year_1 = base_revenue_series[0] if base_revenue_series else 0.0
+    revenue_last_year = base_revenue_series[-1] if base_revenue_series else 0.0
     pdf.add_page()
     _draw_deck_header(
         pdf, 13, total_pages,
-        "TRAYECTORIA DE VENTAS (5 AÑOS)",
-        "Crecimiento proyectado sustentado en utilización de planta e ingresos de $1,50M en Año 1."
+        f"TRAYECTORIA DE VENTAS ({inputs.years} AÑOS)",
+        f"Crecimiento proyectado desde {_money(revenue_year_1)} en el Año 1 hasta {_money(revenue_last_year)} en el Año {inputs.years}."
     )
 
     year_labels = [f"Año {y}" for y in range(1, inputs.years + 1)]
@@ -1970,11 +1999,18 @@ def create_investment_report_pdf(
     # =========================================================================
     # PÁGINA 14: PERFIL DE RENTABILIDAD Y EBITDA
     # =========================================================================
+    base_ebitda_series = [float(value) for value in pnl_base["EBITDA"].tolist()]
+    ebitda_margins = [
+        (ebitda / revenue) if revenue > 0 else 0.0
+        for ebitda, revenue in zip(base_ebitda_series, base_revenue_series)
+    ]
+    margin_min = min(ebitda_margins) if ebitda_margins else 0.0
+    margin_max = max(ebitda_margins) if ebitda_margins else 0.0
     pdf.add_page()
     _draw_deck_header(
         pdf, 14, total_pages,
         "PERFIL DE RENTABILIDAD & EBITDA",
-        "Generación de EBITDA sostenible con margen superior al 26% en todo el horizonte."
+        f"Margen de EBITDA sobre ventas entre {_percentage(margin_min)} y {_percentage(margin_max)} en el horizonte proyectado."
     )
 
     ebitda_series = {
@@ -2055,7 +2091,7 @@ def create_investment_report_pdf(
     _draw_deck_header(
         pdf, 16, total_pages,
         "ASIGNACIÓN DE CAPITAL (USO DE FONDOS)",
-        "Despliegue eficiente de $333.429 en activos fijos, capital de trabajo y puesta en marcha."
+        f"Despliegue de {_money(funding_need)} en activos fijos, capital de trabajo y puesta en marcha."
     )
 
     pdf.set_xy(12, 34)
@@ -2092,7 +2128,7 @@ def create_investment_report_pdf(
     _draw_deck_header(
         pdf, 17, total_pages,
         "ESTRUCTURA FINANCIERA Y CAPITAL",
-        "Esquema conservador con 56,7% de aporte propio del promotor y bajo apalancamiento."
+        f"Esquema de financiamiento con {_percentage(equity_ratio)} de aporte propio del promotor y {_percentage(max(0.0, 1.0 - equity_ratio))} de deuda."
     )
 
     cw, ch = 130.0, 155.0
@@ -2159,7 +2195,14 @@ def create_investment_report_pdf(
     _draw_deck_header(
         pdf, 18, total_pages,
         "RETORNO DE INVERSIÓN Y CREACIÓN DE VALOR",
-        "El proyecto genera $766.886 de VAN con una TIR del 90,8% y recuperación de capital en 2 años.",
+        (
+            f"El proyecto genera {_money(base_result['npv'])} de VAN con una TIR de {_percentage(irr_val)} y "
+            + (
+                f"recuperación de capital en el Año {base_result['payback_year']}."
+                if base_result.get("payback_year")
+                else "recuperación de capital más allá del horizonte proyectado."
+            )
+        ),
         dark_mode=True
     )
 
@@ -2445,8 +2488,9 @@ def create_montecarlo_onepager_report(
     base_result: Dict[str, object],
     mc_result: object,
     onepager_config: Dict[str, object] | None = None,
+    ai_interpretation: Dict[str, object] | None = None,
 ) -> bytes:
-    """Genera el Informe Institucional Completo de Montecarlo con Interpretación Ejecutiva por IA y Campana de Gauss."""
+    """Genera el Informe Institucional Completo de Montecarlo con Interpretación Ejecutiva por IA y distribución del VAN."""
     import ai_auditor
     company_name = getattr(inputs, "company_name", "GJVrecycle S.A. - División PLÁSTICOS Y POLÍMEROS")
     mc_metrics_payload = {
@@ -2461,7 +2505,14 @@ def create_montecarlo_onepager_report(
         "mean_npv": getattr(mc_result, "mean_npv", 0.0),
         "iterations": getattr(mc_result, "iterations", 5000),
     }
-    ai_interp = ai_auditor.generate_monte_carlo_interpretation(mc_metrics_payload, company_name=company_name)
+    if ai_interpretation:
+        ai_interp = dict(ai_interpretation)
+    else:
+        # Generar un PDF no debe consultar proveedores: si no se recibe la interpretación, se usa la
+        # determinista. Antes esta línea hacía una llamada de red en cada clic de la aplicación.
+        ai_interp = ai_auditor.generate_monte_carlo_interpretation(
+            mc_metrics_payload, company_name=company_name, solo_local=True
+        )
     return create_montecarlo_interpretation_pdf(inputs, base_result, mc_result, ai_interp, onepager_config)
 
 
@@ -2469,9 +2520,60 @@ def create_montecarlo_onepager_report(
 create_pdf_report = create_financial_annex_report
 
 
-def build_ai_audit_pdf(company_name: str, audit_result: dict, assistant_name: str = "Gemini 2.5 Flash") -> bytes:
+def _ajustar_una_linea(
+    pdf: FPDF,
+    texto: str,
+    ancho_util: float,
+    tamano_max: float = 14.0,
+    tamano_min: float = 10.0,
+    estilo: str = "B",
+) -> str:
+    """Devuelve `texto` en una sola línea que quepa en `ancho_util`.
+
+    Conserva `tamano_max` cuando cabe —de modo que los casos habituales no cambian de tamaño—,
+    reduce de medio punto en medio punto hasta `tamano_min` y, como último recurso, recorta con
+    puntos suspensivos. El encabezado reserva 145 mm a la izquierda del recuadro del logo.
+    """
+    tamano = tamano_max
+    pdf.set_font("Helvetica", estilo, tamano)
+    while tamano > tamano_min and pdf.get_string_width(texto) > ancho_util:
+        tamano -= 0.5
+        pdf.set_font("Helvetica", estilo, tamano)
+    if pdf.get_string_width(texto) <= ancho_util:
+        return texto
+    recortado = texto
+    while recortado and pdf.get_string_width(recortado + "...") > ancho_util:
+        recortado = recortado[:-1]
+    return recortado.rstrip() + "..."
+
+
+def _titulo_auditoria_ajustado(pdf: FPDF, titulo: str, ancho_util: float) -> str:
+    """Ajusta el título del encabezado para que no invada el recuadro del logo."""
+    return _ajustar_una_linea(pdf, titulo, ancho_util, tamano_max=14.0, tamano_min=10.0, estilo="B")
+
+
+def _motor_declarado(audit_result: dict, assistant_name: str | None = None) -> str:
+    """Nombre del modelo que **realmente** produjo el análisis.
+
+    `assistant_name` refleja lo elegido en el selector, que puede ser "Auto (mejor disponible)".
+    El modelo efectivo lo decide la cadena de respaldo y queda en `metadata`, así que ese dato
+    tiene prioridad para que el informe impreso no atribuya el texto a un modelo que no lo generó.
+    """
+    metadatos = (audit_result or {}).get("metadata") or {}
+    real = metadatos.get("model_label") or metadatos.get("model")
+    if real:
+        etiqueta = str(real)
+        proveedor = str(metadatos.get("provider") or "").strip()
+        # Las etiquetas del catálogo ya citan el proveedor ("GPT-OSS 120B — Groq"): no se repite.
+        if proveedor and proveedor.lower() not in etiqueta.lower():
+            return f"{etiqueta} ({proveedor})"
+        return etiqueta
+    return str(assistant_name or "modelo configurado")
+
+
+def build_ai_audit_pdf(company_name: str, audit_result: dict, assistant_name: str = "") -> bytes:
     """Genera un PDF listo para imprimir con la Auditoría AI del Plan de Negocios."""
-    clean_comp = (company_name or "Empresa").encode('latin-1', 'replace').decode('latin-1')
+    clean_comp = _pdf_safe_text(company_name or "Empresa")
 
     class AuditPDF(BusinessPlanPDF):
         def footer(self):
@@ -2487,13 +2589,19 @@ def build_ai_audit_pdf(company_name: str, audit_result: dict, assistant_name: st
     pdf.set_xy(10, 6)
     pdf.set_font("Helvetica", "B", 14)
     pdf.set_text_color(255, 255, 255)
-    pdf.cell(145, 7, f"INFORME DE AUDITORIA AI - {clean_comp.upper()}", align="L", new_x="LMARGIN", new_y="NEXT")
+    titulo = _titulo_auditoria_ajustado(pdf, _pdf_safe_text(f"INFORME DE AUDITORIA AI - {clean_comp.upper()}"), 145.0)
+    pdf.cell(145, 7, titulo, align="L", new_x="LMARGIN", new_y="NEXT")
     
     pdf.set_font("Helvetica", "", 9.0)
     pdf.set_text_color(203, 213, 225)
     import datetime
     today_str = datetime.date.today().strftime("%Y-%m-%d")
-    pdf.cell(145, 5, f"Motor AI: {assistant_name}  |  Fecha: {today_str}  |  Evaluación Global del Plan", align="L", new_x="LMARGIN", new_y="NEXT")
+    subtitulo = f"Motor AI: {_motor_declarado(audit_result, assistant_name)}  |  Fecha: {today_str}  |  Evaluación Global del Plan"
+    # Sin este saneado, la etiqueta del catálogo ("GPT-OSS 120B — Groq") rompe el PDF: las fuentes
+    # base no tienen el guion largo y fpdf2 aborta con FPDFUnicodeEncodingException.
+    subtitulo = _pdf_safe_text(subtitulo)
+    subtitulo = _ajustar_una_linea(pdf, subtitulo, 145.0, tamano_max=9.0, tamano_min=7.0, estilo="")
+    pdf.cell(145, 5, subtitulo, align="L", new_x="LMARGIN", new_y="NEXT")
     
     _draw_pdf_logo_framed(pdf, x=160.0, y=4.0, w=44.0, h=16.0)
     
@@ -2512,7 +2620,7 @@ def build_ai_audit_pdf(company_name: str, audit_result: dict, assistant_name: st
         pdf.set_font("Helvetica", "", 9.5)
         pdf.set_text_color(30, 41, 59)
         for f in fortalezas:
-            safe_f = f.encode('latin-1', 'replace').decode('latin-1')
+            safe_f = _pdf_safe_text(f)
             pdf.multi_cell(0, 5.5, f"* {safe_f}")
             pdf.ln(1)
         pdf.ln(3)
@@ -2526,7 +2634,7 @@ def build_ai_audit_pdf(company_name: str, audit_result: dict, assistant_name: st
         pdf.set_font("Helvetica", "", 9.5)
         pdf.set_text_color(30, 41, 59)
         for r in riesgos:
-            safe_r = r.encode('latin-1', 'replace').decode('latin-1')
+            safe_r = _pdf_safe_text(r)
             pdf.multi_cell(0, 5.5, f"* {safe_r}")
             pdf.ln(1)
         pdf.ln(3)
@@ -2540,7 +2648,7 @@ def build_ai_audit_pdf(company_name: str, audit_result: dict, assistant_name: st
         pdf.set_font("Helvetica", "", 9.5)
         pdf.set_text_color(30, 41, 59)
         for rec in recoms:
-            safe_rec = rec.encode('latin-1', 'replace').decode('latin-1')
+            safe_rec = _pdf_safe_text(rec)
             pdf.multi_cell(0, 5.5, f"* {safe_rec}")
             pdf.ln(1)
         pdf.ln(3)
@@ -2554,7 +2662,7 @@ def build_ai_audit_pdf(company_name: str, audit_result: dict, assistant_name: st
         pdf.ln(3)
         pdf.set_font("Helvetica", "", 9.5)
         pdf.set_text_color(30, 41, 59)
-        safe_op = opinion.encode('latin-1', 'replace').decode('latin-1')
+        safe_op = _pdf_safe_text(opinion)
         pdf.multi_cell(0, 5.5, safe_op)
         pdf.ln(2)
             
@@ -2562,7 +2670,7 @@ def build_ai_audit_pdf(company_name: str, audit_result: dict, assistant_name: st
 
 
 def _render_gauss_histogram_image(mc_result: object) -> str | None:
-    """Genera una imagen PNG temporal de la Campana de Gauss para el reporte PDF."""
+    """Genera una imagen PNG temporal del histograma de distribución del VAN para el reporte PDF."""
     try:
         import os
         import uuid
@@ -2641,7 +2749,7 @@ def create_montecarlo_interpretation_pdf(
         mc_result = finance.run_monte_carlo_simulation(inputs)
 
     company_name = getattr(inputs, "company_name", "GJVrecycle S.A. - División PLÁSTICOS Y POLÍMEROS")
-    clean_comp = company_name.encode('latin-1', 'replace').decode('latin-1')
+    clean_comp = _pdf_safe_text(company_name or "Empresa")
 
     class MonteCarloInterpPDF(BusinessPlanPDF):
         def header(self):
@@ -2671,7 +2779,7 @@ def create_montecarlo_interpretation_pdf(
 
     page_w = 196.0  # content width (216 - 20)
 
-    # 2. INYECCIÓN VISUAL DE CAMPANA DE GAUSS (CENTRADA)
+    # 2. INYECCIÓN VISUAL DEL HISTOGRAMA DE DISTRIBUCIÓN DEL VAN (CENTRADA)
     pdf.set_y(26.0)
     gauss_img_path = _render_gauss_histogram_image(mc_result)
     if gauss_img_path and os.path.exists(gauss_img_path):
@@ -2722,7 +2830,7 @@ def create_montecarlo_interpretation_pdf(
         ("P75 (Cuartil Superior)", f"${float(np.percentile(npv_arr, 75)):,.2f}", f"{float(np.percentile(irr_arr, 75))*100:.2f}%"),
         ("P90 (Escenario Optimista - Top 10%)", f"${p90_n:,.2f}", f"{getattr(mc_result, 'p90_irr', 0.0)*100:.2f}%"),
         ("Media Aritmética Global", f"${getattr(mc_result, 'mean_npv', 0.0):,.2f}", f"{float(np.mean(irr_arr))*100:.2f}%"),
-        ("Valor en Riesgo (VaR 95%)", f"${var_95_n:,.2f}", f"{float(np.percentile(irr_arr, 5))*100:.2f}%"),
+        ("VaR 95% (percentil 5 del VAN)", f"${var_95_n:,.2f}", f"{float(np.percentile(irr_arr, 5))*100:.2f}%"),
     ]
 
     pdf.set_font("Helvetica", "", 7.5)
@@ -2740,7 +2848,7 @@ def create_montecarlo_interpretation_pdf(
     # 4. INTERPRETACIÓN NARRATIVA IA (FLUJO Y PAGINACIÓN INTELIGENTE EN 3 SECCIONES)
     sections = [
         ("1. INDICADORES CLAVE DE RIESGO", ai_interp.get("seccion1", ""), (2, 132, 199)),
-        ("2. ANÁLISIS DE LA CAMPANA DE GAUSS Y ESCENARIOS", ai_interp.get("seccion2", ""), (16, 185, 129)),
+        ("2. DISTRIBUCIÓN DEL VAN Y ESCENARIOS", ai_interp.get("seccion2", ""), (16, 185, 129)),
         ("3. VEREDICTO PARA INVERSIONISTAS Y COMITÉ DE RIESGO", ai_interp.get("seccion3", ""), (15, 23, 42)),
     ]
 
@@ -2748,7 +2856,7 @@ def create_montecarlo_interpretation_pdf(
         if not text_content:
             continue
 
-        clean_text = text_content.encode('latin-1', 'replace').decode('latin-1')
+        clean_text = _pdf_safe_text(text_content)
 
         # Smart Page Break Calculation: Ensure header + text start don't get cut orphan at bottom
         if pdf.get_y() > 220.0:
@@ -2771,3 +2879,283 @@ def create_montecarlo_interpretation_pdf(
 
 
 
+
+
+# =========================================================================
+# EEFF EN EL FORMATO DE LA SCVS — DOS DOCUMENTOS (BALANCE Y RESULTADO)
+# =========================================================================
+# Medidas tomadas de la especificación del formato oficial y contrastadas con los PDF de
+# referencia: A4 (595 × 842 pt), márgenes de 21 pt, bloque de identificación de 179/90/282 pt con
+# filas de 13 pt, tabla de datos de 371/90/90 pt con filas de 12 pt, Helvetica 6 pt (la columna
+# CUENTA a 5,5 pt), azul SCVS RGB(23, 66, 150), rejilla azul en la identificación y negra de 0,6 pt
+# en la tabla. El documento se decide por la PRIMERA CIFRA del casillero, nunca por su posición.
+
+SCVS_AZUL = (23 / 255, 66 / 255, 150 / 255)
+SCVS_MARGEN = 21.0
+SCVS_ALTO_UTIL = 800.0
+SCVS_COLUMNAS_ENCABEZADO = (179.0, 90.0, 282.0)
+SCVS_COLUMNAS_DATOS = (371.0, 90.0, 90.0)
+SCVS_ALTO_FILA_ENCABEZADO = 13.0
+SCVS_ALTO_FILA_DATOS = 12.0
+SCVS_NO_DISPONIBLE = "NO DISPONIBLE"
+SCVS_FECHA_JUNTA = "FECHA DE LA JUNTA QUE APROBÓ LOS ESTADOS FINANCIEROS (DD/MM/AAA)"
+
+SCVS_DOCUMENTOS = {
+    "balance": {
+        "titulo": "ESTADO DE SITUACIÓN FINANCIERA",
+        "iniciales": ("1", "2", "3"),
+        "archivo": "Balance_Estado_de_Situacion_Financiera",
+        "frame": "esf_frame_formulario",
+    },
+    "resultado": {
+        "titulo": "ESTADO DE RESULTADO INTEGRAL",
+        "iniciales": ("4", "5", "6", "7", "8"),
+        "archivo": "Estado_de_Resultado_Integral",
+        "frame": "eri_frame_formulario",
+    },
+}
+
+# Bloque de cierre. No se reproduce la declaración jurada del formulario oficial ni la certificación
+# de la SCVS: afirmarían algo que una proyección no puede emitir (ver `legal_constraints`).
+SCVS_CIERRE_FIRMANTES = (
+    "REPRESENTANTE(S) LEGAL(ES) / CONTADOR: "
+    "[ Datos no incluidos por protección de datos personales ]"
+)
+SCVS_CIERRE_DATOS = (
+    "Los datos de identificación de los firmantes (nombres y números de documento) no se incluyen en "
+    "este documento, en aplicación del derecho a la protección de datos personales (Constitución del "
+    "Ecuador, art. 66 numeral 19) y del principio de minimización del tratamiento (Ley Orgánica de "
+    "Protección de Datos Personales, art. 7)."
+)
+SCVS_CIERRE_NOTA = (
+    "NOTA ACLARATORIA: Este documento es una PROYECCIÓN de estados financieros elaborada por el "
+    "promotor a partir de su plan de negocio. No es un estado financiero presentado ni auditado, "
+    "carece de validez legal, no contiene firmas de responsabilidad y no reemplaza la documentación "
+    "certificada de la Superintendencia de Compañías, Valores y Seguros."
+)
+
+
+def nombre_archivo_scvs(documento: str, ruc: object = "", anio: object = "") -> str:
+    """Nombre oficial del documento: `RUC_ANIO_Balance_…pdf` o `RUC_ANIO_Estado_de_Resultado_…pdf`."""
+    configuracion = SCVS_DOCUMENTOS.get(documento) or SCVS_DOCUMENTOS["balance"]
+    identificacion = re.sub(r"[^0-9A-Za-z]", "", str(ruc or "")) or "SIN_RUC"
+    ejercicio = re.sub(r"[^0-9]", "", str(anio or "")) or "SIN_ANIO"
+    return f"{identificacion}_{ejercicio}_{configuracion['archivo']}.pdf"
+
+
+def _scvs_datos(statements: Dict[str, object], documento: str) -> list[tuple[str, str, float]]:
+    """Casilleros del documento, en el orden físico del catálogo y con las filas en cero incluidas."""
+    configuracion = SCVS_DOCUMENTOS.get(documento) or SCVS_DOCUMENTOS["balance"]
+    frame = statements.get(configuracion["frame"])
+    if frame is None or not len(frame):  # type: ignore[arg-type]
+        return []
+    columna = str(frame.columns[-1])  # type: ignore[union-attr]  # único ejercicio informado
+    return [
+        (str(registro["Código"]), str(registro["Cuenta"]), float(registro[columna] or 0.0))
+        for registro in frame.to_dict("records")  # type: ignore[union-attr]
+        if str(registro["Código"])[:1] in configuracion["iniciales"]
+    ]
+
+
+def _scvs_campos(inputs: BusinessInputs, documento: str, company_meta: Dict[str, object] | None) -> list[tuple[str, str]]:
+    """Campos del bloque de identificación. Lo que no se conoce se imprime «NO DISPONIBLE»."""
+    meta = company_meta or {}
+
+    def dato(clave: str) -> str:
+        return str(meta.get(clave, "") or "").strip() or SCVS_NO_DISPONIBLE
+
+    expediente = dato("expediente")
+    anio = dato("anio")
+    if expediente != SCVS_NO_DISPONIBLE and anio != SCVS_NO_DISPONIBLE:
+        formulario = f"SCV.NIIF.{expediente}.{anio}.1"
+    else:
+        formulario = SCVS_NO_DISPONIBLE
+    return [
+        ("RAZÓN SOCIAL", str(inputs.company_name or "").strip() or SCVS_NO_DISPONIBLE),
+        ("DIRECCIÓN", dato("direccion")),
+        ("EXPEDIENTE", expediente),
+        ("RUC", dato("ruc")),
+        ("AÑO", anio),
+        ("FORMULARIO", formulario),
+    ]
+
+
+def _draw_scvs_encabezado(
+    pdf: FPDF,
+    campos: list[tuple[str, str]],
+    con_fecha_junta: bool,
+    fecha_junta: str,
+) -> float:
+    """Dibuja el bloque de identificación (con el logo en la primera columna) y devuelve su alto."""
+    col_a, col_b, col_c = SCVS_COLUMNAS_ENCABEZADO
+    alto_fila = SCVS_ALTO_FILA_ENCABEZADO
+    filas = len(campos) + (1 if con_fecha_junta else 0)
+    alto = filas * alto_fila
+    x0, y0 = SCVS_MARGEN, SCVS_MARGEN
+
+    pdf.set_draw_color(*SCVS_AZUL)
+    pdf.set_line_width(0.5)
+    pdf.set_text_color(*SCVS_AZUL)
+    pdf.set_font("Helvetica", "", 6)
+
+    for indice in range(filas):
+        y = y0 + indice * alto_fila
+        pdf.rect(x0, y, col_a + col_b + col_c, alto_fila)
+        pdf.line(x0 + col_a, y, x0 + col_a, y + alto_fila)
+        pdf.line(x0 + col_a + col_b, y, x0 + col_a + col_b, y + alto_fila)
+
+    for indice, (etiqueta, valor) in enumerate(campos):
+        y = y0 + indice * alto_fila + (alto_fila - 6.0) / 2.0
+        pdf.set_xy(x0 + col_a + 2.0, y)
+        pdf.cell(col_b - 4.0, 6.0, _pdf_safe_text(etiqueta))
+        pdf.set_xy(x0 + col_a + col_b + 2.0, y)
+        pdf.cell(col_c - 4.0, 6.0, _pdf_safe_text(valor)[:120])
+
+    if con_fecha_junta:
+        y = y0 + len(campos) * alto_fila + (alto_fila - 6.0) / 2.0
+        # Esta fila va unida a todo el ancho: el rótulo ocupa las dos primeras columnas.
+        pdf.set_xy(x0 + 2.0, y)
+        pdf.cell(col_a + col_b - 4.0, 6.0, _pdf_safe_text(SCVS_FECHA_JUNTA))
+        pdf.set_xy(x0 + col_a + col_b + 2.0, y)
+        pdf.cell(col_c - 4.0, 6.0, _pdf_safe_text(fecha_junta)[:120])
+
+    logo = Path(__file__).parent / "assets" / "logo-rentabilidad-ecuador.png"
+    if logo.exists():
+        try:
+            from PIL import Image as _PILImage
+
+            with _PILImage.open(logo) as imagen:
+                ancho_px, alto_px = imagen.size
+                escala = min((col_a - 6.0) / ancho_px, (alto - 4.0) / alto_px)
+                # El logo original tiene 1525 × 704 px y 1,4 MB; se imprime a unos 173 × 87 pt, así
+                # que se reduce a lo que se ve (×3 para impresión) y el PDF pasa de ~1,2 MB a decenas
+                # de KB sin pérdida apreciable.
+                objetivo = (
+                    max(1, int(ancho_px * escala * 3)),
+                    max(1, int(alto_px * escala * 3)),
+                )
+                reducida = imagen.convert("RGBA").resize(objetivo, _PILImage.LANCZOS)
+            pdf.image(
+                reducida,
+                x=x0 + 3.0,
+                y=y0 + 2.0,
+                w=ancho_px * escala,
+                h=alto_px * escala,
+            )
+        except Exception:
+            pass
+    return alto
+
+
+def _draw_scvs_tabla(pdf: FPDF, filas: list[tuple[str, str, float]], y_inicial: float) -> None:
+    """Dibuja la tabla de casilleros: CUENTA | CÓDIGO | VALOR (En USD$)."""
+    col_cuenta, col_codigo, col_valor = SCVS_COLUMNAS_DATOS
+    alto = SCVS_ALTO_FILA_DATOS
+    pdf.set_line_width(0.6)
+    pdf.set_draw_color(0, 0, 0)
+    pdf.set_text_color(*SCVS_AZUL)
+
+    pdf.set_font("Helvetica", "", 6)
+    pdf.set_xy(SCVS_MARGEN, y_inicial)
+    pdf.cell(col_cuenta, alto, "CUENTA", border=1)
+    pdf.cell(col_codigo, alto, "CÓDIGO", border=1, align="R")
+    pdf.cell(col_valor, alto, "VALOR (En USD$) ", border=1, align="R")
+
+    y = y_inicial + alto
+    for codigo, descripcion, valor in filas:
+        pdf.set_xy(SCVS_MARGEN, y)
+        # La descripción se dibuja en UNA sola línea: la columna está dimensionada para 99 caracteres
+        # a 5,5 pt, de modo que un extractor posterior nunca pierda el casillero.
+        pdf.set_font("Helvetica", "", 5.5)
+        pdf.cell(col_cuenta, alto, _pdf_safe_text(descripcion), border=1)
+        pdf.set_font("Helvetica", "", 6)
+        pdf.cell(col_codigo, alto, f" {codigo}", border=1, align="R")
+        # Dos decimales con punto, sin separador de miles; el cero también se imprime.
+        pdf.cell(col_valor, alto, f"{valor:.2f} ", border=1, align="R")
+        y += alto
+
+
+def create_scvs_eeff_pdf(
+    inputs: BusinessInputs,
+    result: Dict[str, object],
+    projection: Dict[str, object] | None = None,
+    documento: str = "balance",
+    company_meta: Dict[str, object] | None = None,
+) -> bytes:
+    """Genera uno de los dos documentos de EEFF en el formato de la SCVS (proyección del Año 1).
+
+    `documento` es `"balance"` (casilleros 1, 2 y 3) o `"resultado"` (casilleros 4 a 8). El bloque de
+    identificación, el título y la cabecera de la tabla se repiten en todas las páginas, y la última
+    página contiene el bloque de cierre.
+    """
+    import niif_mapping
+
+    configuracion = SCVS_DOCUMENTOS.get(documento) or SCVS_DOCUMENTOS["balance"]
+    statements = projection or niif_mapping.build_projection(inputs, result)
+    filas = _scvs_datos(statements, documento)
+    con_fecha_junta = documento == "balance"
+    campos = _scvs_campos(inputs, documento, company_meta)
+    meta = company_meta or {}
+    fecha_junta = str(meta.get("fecha_junta", "") or "").strip() or SCVS_NO_DISPONIBLE
+    anio = str(meta.get("anio", "") or "").strip()
+
+    pdf = FPDF(orientation="P", unit="pt", format="A4")
+    pdf.set_margins(SCVS_MARGEN, SCVS_MARGEN, SCVS_MARGEN)
+    pdf.set_auto_page_break(auto=False)
+    pdf.set_title(f"{configuracion['titulo']} {anio or ''}".strip())
+    pdf.set_author("GJVcorp Business Plan — proyección")
+
+    alto_bloque = SCVS_ALTO_FILA_ENCABEZADO * (len(campos) + (1 if con_fecha_junta else 0))
+    disponible = SCVS_ALTO_UTIL - alto_bloque - 6.0 - 10.0 - 3.0 - 30.0
+    por_pagina = max(1, int(disponible / SCVS_ALTO_FILA_DATOS) - 1)
+
+    for inicio in range(0, max(len(filas), 1), por_pagina):
+        pdf.add_page()
+        alto = _draw_scvs_encabezado(pdf, campos, con_fecha_junta, fecha_junta)
+        pdf.set_font("Helvetica", "", 8)
+        pdf.set_text_color(*SCVS_AZUL)
+        pdf.set_xy(SCVS_MARGEN, SCVS_MARGEN + alto + 6.0)
+        pdf.cell(sum(SCVS_COLUMNAS_ENCABEZADO), 10.0, _pdf_safe_text(configuracion["titulo"]), align="C")
+        _draw_scvs_tabla(pdf, filas[inicio:inicio + por_pagina], SCVS_MARGEN + alto + 6.0 + 10.0 + 3.0)
+
+    # Página de cierre: dos párrafos azules de 6 pt y la nota aclaratoria en negro de 7,5 pt.
+    pdf.add_page()
+    pdf.set_text_color(*SCVS_AZUL)
+    pdf.set_font("Helvetica", "", 6)
+    pdf.set_xy(SCVS_MARGEN, SCVS_MARGEN)
+    pdf.multi_cell(0, 8.0, _pdf_safe_text(SCVS_CIERRE_FIRMANTES), new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(2.0)
+    pdf.multi_cell(0, 8.0, _pdf_safe_text(SCVS_CIERRE_DATOS), new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(6.0)
+    pdf.set_text_color(0, 0, 0)
+    pdf.set_font("Helvetica", "", 7.5)
+    pdf.multi_cell(0, 10.5, _pdf_safe_text(SCVS_CIERRE_NOTA), new_x="LMARGIN", new_y="NEXT")
+    return bytes(pdf.output())
+
+def create_niif_projection_excel(
+    inputs: BusinessInputs,
+    result: Dict[str, object],
+    projection: Dict[str, object] | None = None,
+) -> bytes:
+    """Genera el Excel con la estructura completa del formulario, lista para transcribir."""
+    import niif_mapping
+
+    statements = projection or niif_mapping.build_projection(inputs, result)
+    anio_informado = int(statements.get("anio_informado", 1))
+
+    # El formulario informa un único ejercicio: el Excel de transcripción lleva esa sola columna.
+    esf_frame = statements["esf_frame_formulario"]
+    eri_frame = statements["eri_frame_formulario"]
+    checks_frame = pd.DataFrame(statements["checks"])  # type: ignore[arg-type]
+    clasificacion_frame = pd.DataFrame(statements["clasificacion"])  # type: ignore[arg-type]
+    notas_frame = pd.DataFrame({"Notas metodológicas": list(statements["avisos"])})  # type: ignore[arg-type]
+
+    output = BytesIO()
+    with pd.ExcelWriter(output, engine="openpyxl") as writer:
+        esf_frame.to_excel(writer, sheet_name="ESF", index=False)
+        eri_frame.to_excel(writer, sheet_name="ERI", index=False)
+        checks_frame.to_excel(writer, sheet_name="Cuadre", index=False)
+        clasificacion_frame.to_excel(writer, sheet_name="Clasificación", index=False)
+        notas_frame.to_excel(writer, sheet_name="Notas", index=False)
+        _apply_workbook_style(writer.book)
+    return output.getvalue()
