@@ -37,6 +37,45 @@ import ai_providers
 from niif_mapping import build_projection as build_niif_projection
 from version import APP_NAME, APP_VERSION_LABEL
 
+def _compatible_engine(module):
+    result_type = getattr(module, "MonteCarloResult", None)
+    return (hasattr(result_type, "valid_irr_count")
+            and callable(getattr(result_type, "irr_stat", None))
+            and callable(getattr(module, "_simulation_flows", None)))
+
+
+@st.cache_resource(show_spinner=False)
+def _deployed_engine(path: str, digest: str):
+    """Carga aislada cuando un proceso de Streamlit conserva el motor anterior."""
+    import importlib.util
+    import sys
+
+    name = "_gjv_engine_" + digest
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError("No se encontró el motor financiero publicado.")
+    module = importlib.util.module_from_spec(spec)
+    # Las dataclasses consultan el registro de módulos durante su definición.
+    sys.modules[name] = module
+    try:
+        spec.loader.exec_module(module)
+        if not _compatible_engine(module):
+            raise ImportError("Motor financiero incompatible con Montecarlo.")
+    except Exception:
+        sys.modules.pop(name, None)
+        raise
+    return module
+
+
+if not _compatible_engine(finance):
+    _engine_path = Path(__file__).resolve().with_name("gjv_finance.py")
+    try:
+        finance = _deployed_engine(str(_engine_path), hashlib.sha256(_engine_path.read_bytes()).hexdigest())
+    except (ImportError, OSError, SyntaxError):
+        st.error("El motor publicado no es compatible. Verifique gjv_finance.py en la rama desplegada y reinicie la aplicación.")
+        st.stop()
+
+
 BusinessInputs = finance.BusinessInputs
 ExpenseItem = finance.ExpenseItem
 InvestmentItem = finance.InvestmentItem
@@ -1940,7 +1979,9 @@ scenarios = calculate_all_scenarios(inputs)
 base = scenarios["Base"]
 previous_metrics = st.session_state.get("_previous_metrics")
 current_metrics = plan_text.metrics(inputs, base)
-if st.session_state.get("_previous_inputs") != inputs:
+if (st.session_state.get("_previous_inputs") != inputs
+        or type(st.session_state.get("mc_result")) not in (type(None), finance.MonteCarloResult)):
+    st.session_state.pop("mc_result_signature", None)
     for result_key in ("mc_result", "mc_interp_res", "ai_audit_result", "ai_audit_results"):
         st.session_state.pop(result_key, None)
 st.session_state["_previous_inputs"] = inputs
