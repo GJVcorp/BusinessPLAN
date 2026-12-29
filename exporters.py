@@ -14,7 +14,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 import niif_mapping
-from finance import BusinessInputs
+from gjv_finance import BusinessInputs
 from legal_constraints import PROJECTION_FOOTER_TAG, PROJECTION_NOTICE
 
 
@@ -2745,7 +2745,7 @@ def create_montecarlo_interpretation_pdf(
     """Genera el Informe Institucional de Interpretación Ejecutiva de Montecarlo en PDF."""
     import os
     if mc_result is None or not hasattr(mc_result, "p50_npv"):
-        import finance
+        import gjv_finance as finance
         mc_result = finance.run_monte_carlo_simulation(inputs)
 
     company_name = getattr(inputs, "company_name", "GJVrecycle S.A. - División PLÁSTICOS Y POLÍMEROS")

@@ -30,7 +30,7 @@ from typing import Any, Iterable
 
 import pandas as pd
 
-from finance import BusinessInputs
+from gjv_finance import BusinessInputs
 
 NIIF_DIR = Path(__file__).resolve().parent / "assets" / "niif"
 ESF_CATALOG_PATH = NIIF_DIR / "supercias_catalogo_esf.json"

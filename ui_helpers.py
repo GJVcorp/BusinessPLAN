@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
-from finance import BusinessInputs, MonteCarloResult
+from gjv_finance import BusinessInputs, MonteCarloResult
 
 
 def clic_repetido(

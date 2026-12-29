@@ -20,7 +20,7 @@ from streamlit.errors import StreamlitAPIException
 
 import ai_auditor
 import exporters
-import finance
+import gjv_finance as finance
 from ui_helpers import (
     auditoria_bloqueada,
     build_monte_carlo_histogram,
