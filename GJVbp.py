@@ -76,6 +76,46 @@ if not _compatible_engine(finance):
         st.stop()
 
 
+def _reports_compatible(auditor, reports):
+    return (callable(getattr(auditor, "montecarlo_sections", None))
+            and getattr(reports, "REPORT_API", None) == 1
+            and getattr(reports, "ai_auditor", None) is auditor)
+
+
+@st.cache_resource(show_spinner=False)
+def _report_modules(folder: str, digest: str):
+    """Carga el par de informes aislado sin cambiar módulos de otras sesiones."""
+    import importlib.util
+
+    def load(name):
+        path = Path(folder) / (name + ".py")
+        spec = importlib.util.spec_from_file_location("_gjv_" + name + "_" + digest, path)
+        if spec is None or spec.loader is None:
+            raise ImportError(name)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    auditor = load("ai_auditor")
+    reports = load("exporters")
+    reports.ai_auditor = auditor
+    if not _reports_compatible(auditor, reports):
+        raise ImportError("Módulos de informes incompatibles")
+    return auditor, reports
+
+
+if not _reports_compatible(ai_auditor, exporters):
+    _folder = Path(__file__).resolve().parent
+    try:
+        _digest = hashlib.sha256()
+        for _file in ("ai_auditor.py", "exporters.py"):
+            _digest.update((_folder / _file).read_bytes())
+        ai_auditor, exporters = _report_modules(str(_folder), _digest.hexdigest())
+    except (ImportError, OSError, SyntaxError):
+        st.error("Publicación incompleta. Verifique ai_auditor.py y exporters.py de la misma versión de BusinessPLAN.")
+        st.stop()
+
+
 BusinessInputs = finance.BusinessInputs
 ExpenseItem = finance.ExpenseItem
 InvestmentItem = finance.InvestmentItem

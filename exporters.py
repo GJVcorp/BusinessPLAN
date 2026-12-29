@@ -14,6 +14,9 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 import niif_mapping
+import ai_auditor
+
+REPORT_API = 1
 from gjv_finance import BusinessInputs
 from legal_constraints import PROJECTION_FOOTER_TAG, PROJECTION_NOTICE
 
@@ -2491,7 +2494,6 @@ def create_montecarlo_onepager_report(
     ai_interpretation: Dict[str, object] | None = None,
 ) -> bytes:
     """Genera el Informe Institucional Completo de Montecarlo con Interpretación Ejecutiva por IA y distribución del VAN."""
-    import ai_auditor
     company_name = getattr(inputs, "company_name", "GJVrecycle S.A. - División PLÁSTICOS Y POLÍMEROS")
     mc_metrics_payload = {
         "success_probability": getattr(mc_result, "success_probability", 0.0),
@@ -2862,8 +2864,7 @@ def create_montecarlo_interpretation_pdf(
     ))
     pdf.set_x(pdf.l_margin)
     # 4. INTERPRETACIÓN NARRATIVA IA (FLUJO Y PAGINACIÓN INTELIGENTE EN 3 SECCIONES)
-    from ai_auditor import montecarlo_sections
-    risk, scenarios, verdict = montecarlo_sections(ai_interp)
+    risk, scenarios, verdict = ai_auditor.montecarlo_sections(ai_interp)
     sections = [
         ("1. INDICADORES CLAVE DE RIESGO", risk, (2, 132, 199)),
         ("2. DISTRIBUCIÓN DEL VAN Y ESCENARIOS", scenarios, (16, 185, 129)),
