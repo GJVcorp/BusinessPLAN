@@ -2816,7 +2816,15 @@ def create_montecarlo_interpretation_pdf(
     pdf.ln()
 
     npv_arr = getattr(mc_result, 'npv_array', [0])
-    irr_arr = getattr(mc_result, 'irr_array', [0])
+    irr_arr = np.asarray(getattr(mc_result, 'irr_array', []), dtype=float)
+    valid_irr = irr_arr[np.isfinite(irr_arr)]
+
+    def irr_label(percentile=None):
+        if not valid_irr.size:
+            return "No calculable"
+        value = np.mean(valid_irr) if percentile is None else np.percentile(valid_irr, percentile)
+        return f"{value:.2%}"
+
 
     p10_n = getattr(mc_result, 'p10_npv', 0.0)
     p50_n = getattr(mc_result, 'p50_npv', 0.0)
@@ -2824,13 +2832,13 @@ def create_montecarlo_interpretation_pdf(
     var_95_n = getattr(mc_result, 'var_95_npv', 0.0)
 
     rows = [
-        ("P10 (Escenario Pesimista - 90% confianza)", f"${p10_n:,.2f}", f"{getattr(mc_result, 'p10_irr', 0.0)*100:.2f}%"),
-        ("P25 (Cuartil Inferior)", f"${float(np.percentile(npv_arr, 25)):,.2f}", f"{float(np.percentile(irr_arr, 25))*100:.2f}%"),
-        ("P50 (Escenario Mediano / Esperado)", f"${p50_n:,.2f}", f"{getattr(mc_result, 'p50_irr', 0.0)*100:.2f}%"),
-        ("P75 (Cuartil Superior)", f"${float(np.percentile(npv_arr, 75)):,.2f}", f"{float(np.percentile(irr_arr, 75))*100:.2f}%"),
-        ("P90 (Escenario Optimista - Top 10%)", f"${p90_n:,.2f}", f"{getattr(mc_result, 'p90_irr', 0.0)*100:.2f}%"),
-        ("Media Aritmética Global", f"${getattr(mc_result, 'mean_npv', 0.0):,.2f}", f"{float(np.mean(irr_arr))*100:.2f}%"),
-        ("VaR 95% (percentil 5 del VAN)", f"${var_95_n:,.2f}", f"{float(np.percentile(irr_arr, 5))*100:.2f}%"),
+        ("P10 (Escenario pesimista)", f"${p10_n:,.2f}", irr_label(10)),
+        ("P25 (Cuartil Inferior)", f"${float(np.percentile(npv_arr, 25)):,.2f}", irr_label(25)),
+        ("P50 (Mediana)", f"${p50_n:,.2f}", irr_label(50)),
+        ("P75 (Cuartil Superior)", f"${float(np.percentile(npv_arr, 75)):,.2f}", irr_label(75)),
+        ("P90 (Escenario Optimista - Top 10%)", f"${p90_n:,.2f}", irr_label(90)),
+        ("Media (valor esperado)", f"${getattr(mc_result, 'mean_npv', 0.0):,.2f}", irr_label()),
+        ("VaR 95% (percentil 5 del VAN)", f"${var_95_n:,.2f}", irr_label(5)),
     ]
 
     pdf.set_font("Helvetica", "", 7.5)
@@ -2845,11 +2853,21 @@ def create_montecarlo_interpretation_pdf(
 
     pdf.ln(5)
 
+    pdf.set_x(pdf.l_margin)
+    positive = int(np.count_nonzero(np.asarray(npv_arr) > 0))
+    pdf.multi_cell(page_w, 4, (
+        f"VAN positivo en {positive} de {len(npv_arr)} simulaciones ({positive / max(1, len(npv_arr)):.2%}). "
+        f"TIR calculable en {valid_irr.size} de {irr_arr.size} simulaciones. "
+        "Los percentiles de VAN y TIR se calculan por separado."
+    ))
+    pdf.set_x(pdf.l_margin)
     # 4. INTERPRETACIÓN NARRATIVA IA (FLUJO Y PAGINACIÓN INTELIGENTE EN 3 SECCIONES)
+    from ai_auditor import montecarlo_sections
+    risk, scenarios, verdict = montecarlo_sections(ai_interp)
     sections = [
-        ("1. INDICADORES CLAVE DE RIESGO", ai_interp.get("seccion1", ""), (2, 132, 199)),
-        ("2. DISTRIBUCIÓN DEL VAN Y ESCENARIOS", ai_interp.get("seccion2", ""), (16, 185, 129)),
-        ("3. VEREDICTO PARA INVERSIONISTAS Y COMITÉ DE RIESGO", ai_interp.get("seccion3", ""), (15, 23, 42)),
+        ("1. INDICADORES CLAVE DE RIESGO", risk, (2, 132, 199)),
+        ("2. DISTRIBUCIÓN DEL VAN Y ESCENARIOS", scenarios, (16, 185, 129)),
+        ("3. VEREDICTO PARA INVERSIONISTAS Y COMITÉ DE RIESGO", verdict, (15, 23, 42)),
     ]
 
     for title, text_content, color_tuple in sections:

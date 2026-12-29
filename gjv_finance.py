@@ -37,10 +37,10 @@ class ProductLine:
     sales_vat_rate: float = 0.15
     input_vat_category: str = "IVA 15%"
     input_vat_rate: float = 0.15
-    min_monthly_units: float = 0.0
-    max_monthly_units: float = 0.0
-    min_unit_price: float = 0.0
-    max_unit_price: float = 0.0
+    min_monthly_units: float | None = None
+    max_monthly_units: float | None = None
+    min_unit_price: float | None = None
+    max_unit_price: float | None = None
 
 
 @dataclass(frozen=True)
@@ -115,6 +115,10 @@ def validate_inputs(inputs: BusinessInputs) -> list[str]:
     if not inputs.product_lines:
         errors.append("Debe existir al menos una línea de negocio.")
     for product in inputs.product_lines:
+        try:
+            tuple(_ranges(product))
+        except ValueError as error:
+            errors.append(str(error))
         if not product.unit_of_measure.strip():
             errors.append(f"La línea '{product.name}' debe tener una unidad de medida.")
         if product.monthly_units < 0 or product.unit_price < 0 or product.unit_variable_cost < 0:
@@ -191,7 +195,12 @@ def _growth_factor(annual_growth_rate: float, year_number: int) -> float:
 
 
 def _safe_irr(cash_flows: list[float]) -> float:
-    irr = float(npf.irr(cash_flows))
+    if not (min(cash_flows) < 0 < max(cash_flows)):
+        return np.nan
+    try:
+        irr = float(npf.irr(cash_flows))
+    except (np.linalg.LinAlgError, FloatingPointError, ValueError):
+        return np.nan
     return irr if np.isfinite(irr) else np.nan
 
 
@@ -374,6 +383,19 @@ def _build_annual_payroll(inputs: BusinessInputs) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _project_flow(inputs, ebit, depreciation, wc_change, payroll_change, vat_change, capex):
+    """Flujo sin deuda, compartido por el motor anual y las trayectorias simuladas."""
+    rate = inputs.worker_profit_sharing_rate if inputs.apply_ecuador_labor_benefits else 0.0
+    taxable = ebit - np.maximum(ebit, 0.0) * rate
+    tax = np.maximum(taxable, 0.0) * inputs.income_tax_rate
+    return taxable - tax + depreciation - wc_change + payroll_change + vat_change - capex
+
+
+def _vat_step(output, purchases, credit):
+    net = output - purchases - credit
+    return np.maximum(net, 0.0), np.maximum(-net, 0.0)
+
+
 def _build_vat_schedules(
     inputs: BusinessInputs,
     revenue_multiplier: float,
@@ -415,9 +437,7 @@ def _build_vat_schedules(
             if month_of_year == 1 and inputs.vat_enabled:
                 input_vat += annual_capex[year] * inputs.investment_vat_rate
 
-            net_before_credit = output_vat - input_vat - opening_credit
-            generated_payable = max(net_before_credit, 0.0)
-            credit_balance = max(-net_before_credit, 0.0)
+            generated_payable, credit_balance = _vat_step(output_vat, input_vat, opening_credit)
             paid = previous_payable
             previous_payable = generated_payable
             global_month = (year - 1) * 12 + month_of_year
@@ -640,21 +660,10 @@ def calculate_scenario(
         project_capex = 0.0 if year == 1 else capex
         # El flujo de proyecto parte del EBIT. Las cargas sobre el resultado
         # se recalculan sin el efecto de la deuda, incluso si hay pérdidas.
-        project_participation = (
-            max(ebit, 0.0) * inputs.worker_profit_sharing_rate
-            if inputs.apply_ecuador_labor_benefits else 0.0
-        )
-        project_tax_base = ebit - project_participation
-        project_tax = max(project_tax_base, 0.0) * inputs.income_tax_rate
-        project_cash_flow = (
-            project_tax_base - project_tax
-            + depreciation
-            - project_working_capital_change
-            + payroll_liability_change
-            + vat_payable_change
-            - vat_credit_change
-            - project_capex
-        )
+        project_cash_flow = float(_project_flow(
+            inputs, ebit, depreciation, project_working_capital_change,
+            payroll_liability_change, vat_payable_change - vat_credit_change, project_capex,
+        ))
         project_cash_flows.append(project_cash_flow)
         previous_working_capital = working_capital
         previous_iess_payable = iess_payable
@@ -1281,11 +1290,11 @@ def evaluate_narrative_quality(
         f_pass.append("Considera riesgos o sensibilidad financiera.")
 
     if monte_carlo_result is not None:
-        f_pass.append(f"Simulación Montecarlo activa ({monte_carlo_result.iterations:,} iteraciones): Probabilidad de éxito {monte_carlo_result.success_probability:.1f}%.")
+        f_pass.append(f"Simulación Montecarlo activa ({monte_carlo_result.iterations:,} iteraciones): Probabilidad de éxito {monte_carlo_result.success_probability:.2f}%.")
         if monte_carlo_result.success_probability >= 80.0:
-            f_pass.append(f"Alta certidumbre comercial basada en muestreo triangular (VAN P50: ${monte_carlo_result.p50_npv:,.2f}).")
+            f_pass.append(f"Alta frecuencia de VAN positivo bajo los supuestos simulados (VAN P50: ${monte_carlo_result.p50_npv:,.2f}).")
         elif monte_carlo_result.success_probability < 50.0:
-            f_warn.append(f"Riesgo elevado: solo {monte_carlo_result.success_probability:.1f}% de las iteraciones obtienen VAN > 0.")
+            f_warn.append(f"Riesgo elevado: solo {monte_carlo_result.success_probability:.2f}% de las iteraciones obtienen VAN > 0.")
             f_score -= 10.0
 
     f_status = "excelente" if f_score >= 85 else ("adecuado" if f_score >= 70 else ("requiere_atencion" if f_score >= 50 else "deficiente"))
@@ -1345,118 +1354,96 @@ class MonteCarloResult:
     std_npv: float
 
 
+    @property
+    def valid_irr_count(self) -> int:
+        return int(np.isfinite(self.irr_array).sum())
+
+    def irr_stat(self, percentile: float | None = None) -> float:
+        values = self.irr_array[np.isfinite(self.irr_array)]
+        if not values.size:
+            return np.nan
+        return float(np.mean(values) if percentile is None else np.percentile(values, percentile))
+
+
+def _ranges(product):
+    for label, low, mode, high, spread in (
+        ("cantidad", product.min_monthly_units, product.monthly_units, product.max_monthly_units, 0.20),
+        ("precio", product.min_unit_price, product.unit_price, product.max_unit_price, 0.15),
+    ):
+        lo = mode * (1 - spread) if low is None else low
+        hi = mode * (1 + spread) if high is None else high
+        if not np.isfinite([lo, mode, hi]).all() or not 0 <= lo <= mode <= hi:
+            raise ValueError(f"{product.name}: revise {label}. Se requiere 0 ≤ mínimo ≤ base ≤ máximo.")
+        yield lo, mode, hi
+
+
+def _simulation_flows(inputs, units, prices):
+    """Flujos por trayectoria. Cada fila conserva su mezcla y el crecimiento de cada línea."""
+    count = units.shape[0]
+    flows = np.zeros((count, inputs.years + 1))
+    base = calculate_scenario(inputs)
+    products = inputs.product_lines
+    costs = np.array([p.unit_variable_cost for p in products])
+    sales_rates = np.array([p.sales_vat_rate for p in products])
+    cost_rates = np.array([p.input_vat_rate for p in products])
+    prior_wc = prior_vat = credit = prior_iess = 0.0
+    for y in range(1, inputs.years + 1):
+        volume = units * np.array([_growth_factor(p.annual_growth_rate, y) for p in products])
+        sales = volume * prices
+        purchases = volume * costs
+        revenue = sales.sum(axis=1) * 12
+        cogs = purchases.sum(axis=1) * 12
+        payroll = base["annual_payroll"].iloc[y - 1]
+        iess = float(payroll["IESS por pagar al cierre"])
+        opex = sum(e.monthly_amount * _growth_factor(e.annual_growth_rate, y) for e in inputs.expense_items)
+        depreciation = float(base["annual_pnl"].iloc[y - 1]["Amortizaciones"])
+        capex = sum(i.amount for i in inputs.investment_items if i.year_acquired == y)
+        capex_vat = capex * inputs.investment_vat_rate if inputs.vat_enabled else 0.0
+        vat = 0.0
+        if inputs.vat_enabled:
+            output = (sales * sales_rates).sum(axis=1)
+            monthly_input = (purchases * cost_rates).sum(axis=1) + opex * inputs.operating_expense_vat_rate
+            for month in range(12):
+                payable, credit = _vat_step(output, monthly_input + (capex_vat if month == 0 else 0), credit)
+            vat = payable - credit
+        wc = (revenue * inputs.collection_days + cogs * (inputs.inventory_days - inputs.payable_days)) / 365
+        if y == 1:
+            flows[:, 0] = -(capex + capex_vat + wc)
+        ebit = revenue - cogs - float(payroll["Costo patronal total"]) - opex * 12 - depreciation
+        flows[:, y] = _project_flow(inputs, ebit, depreciation, 0 if y == 1 else wc - prior_wc,
+                                     iess - prior_iess, vat - prior_vat, 0 if y == 1 else capex)
+        prior_wc, prior_iess, prior_vat = wc, iess, vat
+    return flows
+
+
 def run_monte_carlo_simulation(
     inputs: BusinessInputs,
     iterations: int = 5000,
     seed: int | None = 42,
 ) -> MonteCarloResult:
-    """Ejecuta simulación Montecarlo de 5,000 iteraciones muestreando distribuciones triangulares para las líneas de negocio."""
-    if seed is not None:
-        np.random.seed(seed)
-
-    n_lines = len(inputs.product_lines)
-    if n_lines == 0:
-        empty_arr = np.zeros(iterations)
-        return MonteCarloResult(
-            iterations=iterations,
-            npv_array=empty_arr,
-            irr_array=empty_arr,
-            success_probability=0.0,
-            p10_npv=0.0,
-            p50_npv=0.0,
-            p90_npv=0.0,
-            p10_irr=0.0,
-            p50_irr=0.0,
-            p90_irr=0.0,
-            var_95_npv=0.0,
-            mean_npv=0.0,
-            std_npv=0.0,
-        )
-
-    base_calc = calculate_scenario(inputs)
-    initial_funding = base_calc["initial_funding_need"]
-    discount_rate = inputs.annual_discount_rate
-    years = inputs.years
-
-    units_matrix = np.zeros((iterations, n_lines))
-    price_matrix = np.zeros((iterations, n_lines))
-    cost_vector = np.zeros(n_lines)
-
-    for i, prod in enumerate(inputs.product_lines):
-        mode_units = max(0.01, float(prod.monthly_units))
-        min_units = float(prod.min_monthly_units) if prod.min_monthly_units > 0 else mode_units * 0.8
-        max_units = float(prod.max_monthly_units) if prod.max_monthly_units > 0 else mode_units * 1.2
-        if min_units >= mode_units:
-            min_units = mode_units * 0.9
-        if max_units <= mode_units:
-            max_units = mode_units * 1.1
-
-        mode_price = max(0.01, float(prod.unit_price))
-        min_price = float(prod.min_unit_price) if prod.min_unit_price > 0 else mode_price * 0.85
-        max_price = float(prod.max_unit_price) if prod.max_unit_price > 0 else mode_price * 1.15
-        if min_price >= mode_price:
-            min_price = mode_price * 0.95
-        if max_price <= mode_price:
-            max_price = mode_price * 1.05
-
-        units_matrix[:, i] = np.random.triangular(min_units, mode_units, max_units, size=iterations)
-        price_matrix[:, i] = np.random.triangular(min_price, mode_price, max_price, size=iterations)
-        cost_vector[i] = max(0.0, float(prod.unit_variable_cost))
-
-    rev_y1_sim = np.sum(units_matrix * price_matrix * 12, axis=1)
-    cost_y1_sim = np.sum(units_matrix * cost_vector * 12, axis=1)
-    margin_y1_sim = rev_y1_sim - cost_y1_sim
-
-    annual_pnl = base_calc["annual_pnl"]
-    base_rev_y1 = float(base_calc["annual_revenue"])
-    base_ebitda_y1 = float(base_calc["annual_ebitda"])
-    base_margin_y1 = float(annual_pnl.loc[annual_pnl["Año"] == 1, "Margen bruto"].iloc[0])
-    fixed_opex_y1 = base_margin_y1 - base_ebitda_y1
-
-    ebitda_y1_sim = margin_y1_sim - fixed_opex_y1
-
-    cash_flows = np.zeros((iterations, years + 1))
-    cash_flows[:, 0] = -initial_funding
-
-    annual_ebitda_base = annual_pnl["EBITDA"].values
-    # Se evita dividir por cero cuando el plan todavía no genera EBITDA: sin este guardia
-    # numpy emite "invalid value encountered in divide" con el plan en blanco.
-    if base_ebitda_y1 != 0:
-        ebitda_ratio = ebitda_y1_sim / base_ebitda_y1
-    else:
-        ebitda_ratio = np.ones_like(ebitda_y1_sim)
-
-    for y in range(1, years + 1):
-        sim_ebitda_y = annual_ebitda_base[y - 1] * ebitda_ratio
-        sim_tax_y = np.maximum(0.0, sim_ebitda_y * inputs.income_tax_rate)
-        cash_flows[:, y] = sim_ebitda_y - sim_tax_y
-
-    npv_array = np.zeros(iterations)
-    for y in range(years + 1):
-        npv_array += cash_flows[:, y] / ((1.0 + discount_rate) ** y)
-
-    irr_array = np.zeros(iterations)
-    for idx in range(iterations):
-        try:
-            val = float(npf.irr(cash_flows[idx, :]))
-            irr_array[idx] = val if not np.isnan(val) and not np.isinf(val) else 0.0
-        except Exception:
-            irr_array[idx] = 0.0
-
-    p10_npv = float(np.percentile(npv_array, 10))
-    p50_npv = float(np.percentile(npv_array, 50))
-    p90_npv = float(np.percentile(npv_array, 90))
-    p10_irr = float(np.percentile(irr_array, 10))
-    p50_irr = float(np.percentile(irr_array, 50))
-    p90_irr = float(np.percentile(irr_array, 90))
+    """Simula cantidades y precios independientes con límites explícitos e impuestos del escenario base."""
+    if iterations < 1:
+        raise ValueError("Se requiere al menos una iteración.")
+    rng = np.random.default_rng(seed)
+    units = np.empty((iterations, len(inputs.product_lines)))
+    prices = np.empty_like(units)
+    for index, product in enumerate(inputs.product_lines):
+        for samples, (lo, mode, hi) in zip((units, prices), _ranges(product)):
+            samples[:, index] = mode if lo == hi else rng.triangular(lo, mode, hi, size=iterations)
+    cash_flows = _simulation_flows(inputs, units, prices)
+    factors = (1 + inputs.annual_discount_rate) ** np.arange(inputs.years + 1)
+    npv_array = (cash_flows / factors).sum(axis=1)
+    irr_array = np.array([_safe_irr(row.tolist()) for row in cash_flows])
+    valid = irr_array[np.isfinite(irr_array)]
+    p10_irr, p50_irr, p90_irr = np.percentile(valid, [10, 50, 90]) if valid.size else (np.nan,) * 3
+    p10_npv, p50_npv, p90_npv = np.percentile(npv_array, [10, 50, 90])
     var_95_npv = float(np.percentile(npv_array, 5))
-    success_probability = float(np.mean(npv_array > 0) * 100.0)
-
+    success_probability = float(np.mean(npv_array > 0) * 100)
     return MonteCarloResult(
         iterations=iterations,
         npv_array=npv_array,
         irr_array=irr_array,
-        success_probability=round(success_probability, 1),
+        success_probability=success_probability,
         p10_npv=p10_npv,
         p50_npv=p50_npv,
         p90_npv=p90_npv,

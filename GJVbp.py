@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from html import escape as escape_html
 import base64
 import hashlib
 import json
@@ -558,6 +559,31 @@ CUSTOM_CSS = """
         box-shadow: 0 7px 18px rgba(11, 74, 135, .22);
     }
     hr { border-color: rgba(11, 74, 135, .16) !important; }
+    .bp-studio {
+        --ice:#38bdf8; --ink:#f1f7ff; --muted:#bdcfe6; --line:#304863;
+        color:var(--ink); border:1px solid var(--line); border-radius:16px;
+        background:radial-gradient(ellipse at 100% 0%,#104777,transparent 62%),#0f172a;
+        padding:15px; font:500 13px/1.4 "Segoe UI",sans-serif; container-type:inline-size;
+    }
+    .bp-studio .bp-head,.bp-studio .bp-status,.bp-studio .bp-foot {
+        display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;
+    }
+    .bp-studio .bp-maker {font-weight:750; letter-spacing:.055em; color:var(--ice)}
+    .bp-studio .bp-release {font:12px Consolas,monospace; color:var(--ink); border:1px solid #50769a; border-radius:6px; padding:3px 7px}
+    .bp-studio .bp-name {font-size:clamp(16px,9cqw,22px); font-weight:700; letter-spacing:-.035em; margin:8px 0 15px}
+    .bp-studio .bp-status {padding-top:12px; border-top:1px solid var(--line); color:var(--muted); font-size:12px}
+    .bp-studio .bp-signal {display:flex;align-items:center;gap:6px;color:#65e7be}
+    .bp-studio .bp-signal.off {color:#ffcf71}
+    .bp-studio .bp-signal::before {content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+    .bp-studio .bp-counts {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,82px),1fr));gap:14px;margin:10px 0 16px}
+    .bp-studio .bp-metric {color:var(--muted);font-size:12px}
+    .bp-studio .bp-value {font:600 24px/1.35 "Segoe UI",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+    .bp-studio .bp-total {color:var(--muted);font-size:14px;font-weight:400}
+    .bp-studio .bp-track {height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:7px}
+    .bp-studio .bp-fill {height:100%;background:var(--ice)}
+    .bp-studio .bp-metric:last-child .bp-fill {background:#65e7be}
+    .bp-studio .bp-foot {border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:12px}
+    .bp-studio .bp-foot img {width:100px;max-width:100%;background:white;padding:4px 8px;border-radius:7px;box-sizing:border-box}
 </style>
 """
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
@@ -1820,12 +1846,29 @@ with st.sidebar:
         refresh_onepager_from_model = st.button("Rellenar OnePager desde el modelo actual", width="stretch")
 
     st.divider()
-    st.caption(f"**{APP_NAME} {APP_VERSION_LABEL}** · Business Plan Studio · powered by rentabilidadECUADOR")
     _resumen_ia = ai_providers.catalog_summary()
-    _proveedores_ok = sum(1 for _p in _resumen_ia["proveedores"] if _p["configurado"])
-    st.caption(
-        f"IA gratuita: {_proveedores_ok} de {len(_resumen_ia['proveedores'])} proveedores listos · "
-        f"{_resumen_ia['modelos_disponibles']} de {_resumen_ia['total_modelos']} modelos disponibles"
+    _proveedores_ok = sum(1 for p in _resumen_ia["proveedores"] if p["configurado"])
+    _modelos_ok = _resumen_ia["modelos_disponibles"]
+    _metrics = []
+    for _label, _count, _total in (
+        ("Proveedores", _proveedores_ok, len(_resumen_ia["proveedores"])),
+        ("Modelos", _modelos_ok, _resumen_ia["total_modelos"]),
+    ):
+        _pct = min(100, 100 * _count / _total) if _total else 0
+        _metrics.append(
+            f'<div class="bp-metric">{_label}<div class="bp-value">{_count}'
+            f'<span class="bp-total"> / {_total}</span></div>'
+            f'<div class="bp-track" aria-hidden="true"><div class="bp-fill" style="width:{_pct:.2f}%"></div></div></div>'
+        )
+    st.markdown(
+        f"""<div class="bp-studio" aria-label="{APP_NAME}">
+        <div class="bp-head"><span class="bp-maker">GJVcorp</span><span class="bp-release">{APP_VERSION_LABEL}</span></div>
+        <div class="bp-name">Business Plan Studio</div>
+        <div class="bp-status">IA gratuita<span class="bp-signal{'' if _modelos_ok else ' off'}">{'Disponible' if _modelos_ok else 'Solo local'}</span></div>
+        <div class="bp-counts">{''.join(_metrics)}</div>
+        <div class="bp-foot">Tecnología de<img src="data:image/png;base64,{BRAND_LOGO_DATA}" alt="Rentabilidad Ecuador"></div>
+        </div>""",
+        unsafe_allow_html=True,
     )
     with st.expander("Límites y cuota de IA", expanded=False):
         _cuota = ai_providers.quota_snapshot(st.session_state.get("ai_usuario", ""))
@@ -3357,7 +3400,7 @@ with tab_montecarlo:
             key="btn_run_monte_carlo",
         )
 
-    current_mc_signature = build_monte_carlo_signature(inputs, num_sim_iterations, use_fixed_seed)
+    current_mc_signature = APP_VERSION_LABEL + ":" + str(build_monte_carlo_signature(inputs, num_sim_iterations, use_fixed_seed))
     invalidate_monte_carlo_cache(st.session_state, current_mc_signature)
 
     if "mc_result" not in st.session_state or run_sim_btn:
@@ -3467,8 +3510,8 @@ with tab_montecarlo:
         st.markdown("#### Resultados de la Simulación de Riesgo")
 
         mc_kpi_col1, mc_kpi_col2, mc_kpi_col3 = st.columns(3)
-        mc_kpi_col1.metric("Probabilidad Ganancia", f"{mc_res.success_probability:.1f}%", help="Porcentaje de escenarios que generan ganancia (VAN > $0)")
-        mc_kpi_col2.metric("VAN Esperado (P50)", money(mc_res.p50_npv), help="Valor esperado en un escenario medio")
+        mc_kpi_col1.metric("Probabilidad Ganancia", f"{mc_res.success_probability:.2f}%", help="Porcentaje de escenarios que generan ganancia (VAN > $0)")
+        mc_kpi_col2.metric("VAN mediano (P50)", money(mc_res.p50_npv), help="Mediana de los VAN simulados. El valor esperado se estima con la media.")
         mc_kpi_col3.metric("VaR 95% (percentil 5 del VAN)", money(mc_res.var_95_npv), help="En el 5 % de las simulaciones el VAN resultó inferior a este valor. No es un límite de pérdida garantizado.")
 
         mc_sub_col1, mc_sub_col2 = st.columns(2)
@@ -3478,9 +3521,11 @@ with tab_montecarlo:
         fig_mc_hist = build_monte_carlo_histogram(mc_res)
         st.plotly_chart(fig_mc_hist, width="stretch", config={"displayModeBar": False})
         st.caption(
-            "El histograma representa frecuencias de simulación: no presupone que los resultados sigan una "
-            "distribución normal. La simulación aproxima el flujo por EBITDA e impuesto y no recalcula en cada "
-            "iteración el IVA, el capital de trabajo ni el servicio de deuda; contraste estas cifras con la pestaña 7."
+            "Cada trayectoria usa el flujo del proyecto antes de deuda, con inversiones, IVA, "
+            "impuestos y capital de trabajo. Precios y cantidades se sortean de forma independiente. "
+            f"VAN positivo en {int(np.count_nonzero(mc_res.npv_array > 0))} de {mc_res.iterations} simulaciones. "
+            f"TIR calculable en {mc_res.valid_irr_count} de {mc_res.iterations} simulaciones. "
+            "Los percentiles de VAN y TIR se calculan por separado."
         )
 
     with mc_col_right:
@@ -3533,15 +3578,10 @@ with tab_montecarlo:
             unsafe_allow_html=True,
         )
 
-        sec1_clean = mc_interp.get("seccion1", "").replace("1) Indicadores Clave de Riesgo:", "").strip()
-        sec2_raw = mc_interp.get("seccion2", "")
-        for _legacy_title in (
-            "2) Análisis de la Campana de Gauss y Escenarios:",
-            "2) Distribución del VAN y Escenarios:",
-        ):
-            sec2_raw = sec2_raw.replace(_legacy_title, "")
-        sec2_clean = sec2_raw.strip()
-        sec3_clean = mc_interp.get("seccion3", "").replace("3) Veredicto para Inversionistas:", "").strip()
+        sec1_clean, sec2_clean, sec3_clean = (
+            escape_html(text).replace("\n", "<br>")
+            for text in ai_auditor.montecarlo_sections(mc_interp)
+        )
 
         st.markdown(
             f"""
@@ -3571,13 +3611,13 @@ with tab_montecarlo:
     st.divider()
     st.markdown("#### Tabla Detallada de Escenarios y Proyecciones")
     percentiles_data = pd.DataFrame([
-        {"Percentil": "P10 (Pesimista - 90% confianza)", "VAN ($)": money(mc_res.p10_npv), "TIR (%)": percentage(mc_res.p10_irr)},
-        {"Percentil": "P25 (Cuartil Inferior)", "VAN ($)": money(float(np.percentile(mc_res.npv_array, 25))), "TIR (%)": percentage(float(np.percentile(mc_res.irr_array, 25)))},
-        {"Percentil": "P50 (Mediana / Esperado)", "VAN ($)": money(mc_res.p50_npv), "TIR (%)": percentage(mc_res.p50_irr)},
-        {"Percentil": "P75 (Cuartil Superior)", "VAN ($)": money(float(np.percentile(mc_res.npv_array, 75))), "TIR (%)": percentage(float(np.percentile(mc_res.irr_array, 75)))},
+        {"Percentil": "P10 (Percentil inferior)", "VAN ($)": money(mc_res.p10_npv), "TIR (%)": percentage(mc_res.p10_irr)},
+        {"Percentil": "P25 (Cuartil Inferior)", "VAN ($)": money(float(np.percentile(mc_res.npv_array, 25))), "TIR (%)": percentage(mc_res.irr_stat(25))},
+        {"Percentil": "P50 (Mediana)", "VAN ($)": money(mc_res.p50_npv), "TIR (%)": percentage(mc_res.p50_irr)},
+        {"Percentil": "P75 (Cuartil Superior)", "VAN ($)": money(float(np.percentile(mc_res.npv_array, 75))), "TIR (%)": percentage(mc_res.irr_stat(75))},
         {"Percentil": "P90 (Optimista - 10% más alto)", "VAN ($)": money(mc_res.p90_npv), "TIR (%)": percentage(mc_res.p90_irr)},
-        {"Percentil": "Media Aritmética", "VAN ($)": money(mc_res.mean_npv), "TIR (%)": percentage(float(np.mean(mc_res.irr_array)))},
-        {"Percentil": "VaR 95% (percentil 5 del VAN)", "VAN ($)": money(mc_res.var_95_npv), "TIR (%)": percentage(float(np.percentile(mc_res.irr_array, 5)))},
+        {"Percentil": "Media aritmética (valor esperado)", "VAN ($)": money(mc_res.mean_npv), "TIR (%)": percentage(mc_res.irr_stat())},
+        {"Percentil": "VaR 95% (percentil 5 del VAN)", "VAN ($)": money(mc_res.var_95_npv), "TIR (%)": percentage(mc_res.irr_stat(5))},
     ])
     st.dataframe(
         percentiles_data,

@@ -9,6 +9,7 @@ configurados y, si ninguno responde, devuelve un dictamen determinista local.
 import json
 import os
 import re
+import math
 from typing import Any, Dict, List
 
 import ai_providers
@@ -490,6 +491,52 @@ def _monte_carlo_verdict(succ_prob: float, p50_npv: float, p10_npv: float, p50_i
     }
 
 
+_MC_HEADING = re.compile(
+    r"^(?:#{1,6}\s*)?(?:[📌📈🏦]\s*)?(?:secci[oó]n\s*)?"
+    r"(?:[123]\s*[.):\-–]\s*)?"
+    r"(?:((?:indicadores|métricas)(?: clave)? de riesgos?|indicadores clave|análisis de riesgos?)"
+    r"|((?:an[aá]lisis de la )?(?:distribuci[oó]n del van|campana de gauss)(?: y escenarios)?|(?:análisis de )?escenarios(?: del van)?)"
+    r"|((?:veredicto|dictamen|conclusi[oó]n)(?: final)?(?: para (?:los )?invers(?:ionistas|ores))?(?: y comit[eé] de riesgo)?))"
+    r"(?:\s*[:.\-–—]\s*|\s*$)", re.I,
+)
+
+
+def montecarlo_sections(result: dict) -> tuple[str, str, str]:
+    """Recupera también dictámenes antiguos a partir de la respuesta completa."""
+    def clean(text):
+        text = normalizar_espacios(text)
+        text = re.sub(r"(\*\*|__|\x60)(.+?)\1", r"\2", text, flags=re.S)
+        text = re.sub(r"(?<!\w)\*([^*\n]+)\*(?!\w)", r"\1", text)
+        return re.sub(r"(?m)^[ \t]*[-*][ \t]+", "• ", text).strip()
+
+    raw = clean(result.get("full_text") or "")
+    blocks: list[list[str]] = [[], [], []]
+    if raw:
+        current = None
+        for line in raw.splitlines():
+            line = line.strip()
+            match = _MC_HEADING.match(line)
+            if match:
+                current = next(i for i, value in enumerate(match.groups()) if value)
+                line = line[match.end():].strip()
+                if blocks[current]:
+                    blocks[current].append("")
+            if current is not None:
+                blocks[current].append(line)
+        if current is None:
+            for i, paragraph in enumerate(re.split(r"\n\s*\n", raw, maxsplit=2)):
+                blocks[i].append(paragraph)
+    else:
+        for i in range(3):
+            text = clean(result.get(f"seccion{i+1}", ""))
+            blocks[i].append(_MC_HEADING.sub("", text, count=1))
+
+    def body(i):
+        return "\n".join(blocks[i]).strip() or "El dictamen recibido no incluye contenido para esta sección."
+
+    return body(0), body(1), body(2)
+
+
 def generate_monte_carlo_interpretation(
     mc_metrics: Dict[str, Any],
     company_name: str = "GJVrecycle S.A.",
@@ -507,11 +554,14 @@ def generate_monte_carlo_interpretation(
     p10_npv = float(mc_metrics.get("p10_npv", 0.0))
     p90_npv = float(mc_metrics.get("p90_npv", 0.0))
     var_95 = float(mc_metrics.get("var_95_npv", 0.0))
-    p10_irr = float(mc_metrics.get("p10_irr", 0.0))
-    p50_irr = float(mc_metrics.get("p50_irr", 0.0))
-    p90_irr = float(mc_metrics.get("p90_irr", 0.0))
+    p10_irr = float(mc_metrics.get("p10_irr", math.nan))
+    p50_irr = float(mc_metrics.get("p50_irr", math.nan))
+    p90_irr = float(mc_metrics.get("p90_irr", math.nan))
     mean_npv = float(mc_metrics.get("mean_npv", 0.0))
     iterations = int(mc_metrics.get("iterations", 5000))
+    def tir(value):
+        return f"{value:.2%}" if math.isfinite(value) else "no calculable"
+
     verdict = _monte_carlo_verdict(succ_prob, p50_npv, p10_npv, p50_irr)
 
     system_prompt = (
@@ -521,16 +571,16 @@ def generate_monte_carlo_interpretation(
         "1) Indicadores Clave de Riesgo (interpretando las tarjetas superiores, probabilidad de ganancia y VaR 95%), "
         "2) Distribución del VAN y Escenarios (explicando la distribución de frecuencias simuladas y la rentabilidad TIR en los escenarios pesimista P10, medio P50 y optimista P90), y "
         "3) Veredicto para Inversionistas (conclusión técnica sobre la viabilidad y solidez del modelo). "
-        "Mantén un tono formal, técnico, estratégico y sumamente limpio, omitiendo preámbulos informales."
+        "Distingue mediana P50 de media esperada. Los percentiles de VAN y TIR se calculan por separado. No inventes tasas ausentes. Escribe cada título numerado en una línea independiente y su análisis debajo, sin Markdown ni preámbulo."
     )
 
     payload_summary = (
         f"Empresa: {company_name}\n"
         f"Iteraciones Simuladas: {iterations:,}\n"
-        f"Probabilidad de Ganancia (VAN > $0): {succ_prob:.1f}%\n"
-        f"VAN Esperado (Mediana P50): ${p50_npv:,.2f} | TIR P50: {p50_irr*100:.2f}%\n"
-        f"Escenario Pesimista (P10): ${p10_npv:,.2f} | TIR P10: {p10_irr*100:.2f}%\n"
-        f"Escenario Optimista (P90): ${p90_npv:,.2f} | TIR P90: {p90_irr*100:.2f}%\n"
+        f"Probabilidad de Ganancia (VAN > $0): {succ_prob:.2f}%\n"
+        f"VAN mediano (P50): ${p50_npv:,.2f} | TIR P50: {tir(p50_irr)}\n"
+        f"Escenario Pesimista (P10): ${p10_npv:,.2f} | TIR P10: {tir(p10_irr)}\n"
+        f"Escenario Optimista (P90): ${p90_npv:,.2f} | TIR P90: {tir(p90_irr)}\n"
         f"Media Aritmética VAN: ${mean_npv:,.2f}\n"
         f"VaR 95% (percentil 5 del VAN): ${var_95:,.2f}\n"
     )
@@ -560,7 +610,7 @@ def generate_monte_carlo_interpretation(
         # Fallback local condicionado por la viabilidad real de la simulación.
         sec1 = (
             f"1) Indicadores Clave de Riesgo:\n"
-            f"La simulación estocástica de Montecarlo ejecutada sobre {iterations:,} iteraciones arroja una Probabilidad de Ganancia del {succ_prob:.1f}%. "
+            f"La simulación estocástica de Montecarlo ejecutada sobre {iterations:,} iteraciones arroja una Probabilidad de Ganancia del {succ_prob:.2f}%. "
             f"El VaR 95% corresponde al percentil 5 de la distribución del VAN y se ubica en ${var_95:,.2f}: en aproximadamente el 5% de las simulaciones el VAN resultó inferior a ese valor, por lo que existe exposición a pérdida cuando es negativo. No constituye una pérdida máxima garantizada. "
             f"Bajo este perfil, el proyecto {verdict['summary']} frente a volatilidades macroeconómicas y comerciales del mercado ecuatoriano."
         )
@@ -568,41 +618,21 @@ def generate_monte_carlo_interpretation(
         sec2 = (
             f"2) Distribución del VAN y Escenarios:\n"
             f"La distribución de probabilidad del Valor Actual Neto (VAN) debe leerse en función de la masa de resultados a la izquierda o derecha de $0. "
-            f"En el Escenario Mediano (P50), la mediana estocástica alcanza un VAN de ${p50_npv:,.2f} con una TIR del {p50_irr*100:.2f}%. "
-            f"En el Escenario Pesimista (P10 - 90% confianza), el proyecto registra un VAN de ${p10_npv:,.2f} y una TIR del {p10_irr*100:.2f}%, lo que marca el nivel de estrés financiero bajo caídas severas de demanda o incrementos de materias primas. "
-            f"En el Escenario Optimista (P90), la rentabilidad se expande hasta un VAN de ${p90_npv:,.2f} con una TIR del {p90_irr*100:.2f}%."
+            f"En el Escenario Mediano (P50), la mediana estocástica alcanza un VAN de ${p50_npv:,.2f} con una TIR del {tir(p50_irr)}. "
+            f"En el Escenario Pesimista (P10), el proyecto registra un VAN de ${p10_npv:,.2f} y una TIR del {tir(p10_irr)}, lo que marca el nivel de estrés financiero bajo caídas severas de demanda o incrementos de materias primas. "
+            f"En el Escenario Optimista (P90), la rentabilidad se expande hasta un VAN de ${p90_npv:,.2f} con una TIR del {tir(p90_irr)}."
         )
 
         sec3 = (
             f"3) Veredicto para Inversionistas:\n"
-            f"El dictamen técnico financiero de {company_name} es {verdict['label']}. La combinación de una probabilidad de éxito del {succ_prob:.1f}%, "
-            f"un VAN esperado P50 de ${p50_npv:,.2f} y una TIR esperada del {p50_irr*100:.2f}% define la calidad real del flujo de caja proyectado. "
+            f"El dictamen técnico financiero de {company_name} es {verdict['label']}. La combinación de una probabilidad de éxito del {succ_prob:.2f}%, "
+            f"un VAN mediano P50 de ${p50_npv:,.2f} y una TIR mediana de {tir(p50_irr)} define la calidad real del flujo de caja proyectado. "
             f"{verdict['recommendation']}"
         )
 
         ai_text = f"{sec1}\n\n{sec2}\n\n{sec3}"
 
-    # Parse visual/structured sections
-    parts = ai_text.split("\n\n")
-    sec1_text = ""
-    sec2_text = ""
-    sec3_text = ""
-
-    for p in parts:
-        lower_p = p.lower()
-        if "1)" in lower_p or "indicadores clave" in lower_p:
-            sec1_text = p
-        elif "2)" in lower_p or "campana de gauss" in lower_p or "distribución" in lower_p or "escenarios" in lower_p:
-            sec2_text = p
-        elif "3)" in lower_p or "veredicto" in lower_p or "conclusión" in lower_p:
-            sec3_text = p
-
-    if not sec1_text:
-        sec1_text = parts[0] if len(parts) > 0 else ai_text
-    if not sec2_text and len(parts) > 1:
-        sec2_text = parts[1]
-    if not sec3_text and len(parts) > 2:
-        sec3_text = parts[2]
+    sec1_text, sec2_text, sec3_text = montecarlo_sections({"full_text": ai_text})
 
     aviso = ""
     if provider_error:
