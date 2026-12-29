@@ -20,6 +20,9 @@ import numpy as np
 import numpy_financial as npf
 import pandas as pd
 
+# Ecuador, Decreto Ejecutivo 538, vigente desde 2027-01-01.
+SBU_ECUADOR_2027 = 500.0
+
 
 @dataclass(frozen=True)
 class ProductLine:
@@ -82,7 +85,7 @@ class BusinessInputs:
     team_roles: tuple[TeamRole, ...]
     expense_items: tuple[ExpenseItem, ...]
     investment_items: tuple[InvestmentItem, ...]
-    unified_basic_salary: float = 482.0
+    unified_basic_salary: float = SBU_ECUADOR_2027
     annual_sbu_growth_rate: float = 0.03
     # IESS patronal puro. La interfaz usa 12.15 % (11.15 % IESS + 1 % SECAP/IECE).
     employer_iess_rate: float = 0.1115
@@ -635,8 +638,16 @@ def calculate_scenario(
         # variaciones incrementales del capital de trabajo.
         project_working_capital_change = 0.0 if year == 1 else working_capital_change
         project_capex = 0.0 if year == 1 else capex
+        # El flujo de proyecto parte del EBIT. Las cargas sobre el resultado
+        # se recalculan sin el efecto de la deuda, incluso si hay pérdidas.
+        project_participation = (
+            max(ebit, 0.0) * inputs.worker_profit_sharing_rate
+            if inputs.apply_ecuador_labor_benefits else 0.0
+        )
+        project_tax_base = ebit - project_participation
+        project_tax = max(project_tax_base, 0.0) * inputs.income_tax_rate
         project_cash_flow = (
-            net_income
+            project_tax_base - project_tax
             + depreciation
             - project_working_capital_change
             + payroll_liability_change

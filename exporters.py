@@ -1445,7 +1445,7 @@ def create_investment_report_pdf(
     pdf.set_xy(28, 166)
     pdf.cell(120, 5, f"Ventas Proyectadas A1: {_money(base_result['annual_revenue'])}  |  EBITDA A1: {_money(base_result['annual_ebitda'])}")
     pdf.set_xy(28, 172)
-    pdf.cell(120, 5, f"VAN Estimado (12%): {_money(base_result['npv'])}  |  TIR Anual: {_percentage(irr_val)}")
+    pdf.cell(120, 5, f"VAN Estimado ({_percentage(inputs.annual_discount_rate)}): {_money(base_result['npv'])}  |  TIR Anual: {_percentage(irr_val)}")
 
     geographic_scope = str(onepager_config.get("contact_city", "Ecuador")).strip() or "Ecuador"
     pdf.cell(105, 5, f"Ubicación: {geographic_scope}", align="R")

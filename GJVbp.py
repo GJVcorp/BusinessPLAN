@@ -12,6 +12,7 @@ from typing import Any, cast
 
 import numpy as np
 import pandas as pd
+import plan_text
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
@@ -242,8 +243,8 @@ DEFAULT_TEAM = pd.DataFrame(
         ["Gerencia General / Planta", 1.0, 1200.0, 0.04, 2],
         ["Contador / Administrador", 1.0, 600.0, 0.04, 2],
         ["Jefe de Planta / Mantenimiento", 1.0, 750.0, 0.04, 2],
-        ["Asistente Administrativo / Conserjería", 1.0, 460.0, 0.03, 2],
-        ["Operarios de Planta (SBU)", 3.0, 460.0, 0.03, 2],
+        ["Asistente Administrativo / Conserjería", 1.0, finance.SBU_ECUADOR_2027, 0.03, 2],
+        ["Operarios de Planta (SBU)", 3.0, finance.SBU_ECUADOR_2027, 0.03, 2],
     ],
     columns=[
         "Rol",
@@ -695,7 +696,7 @@ def init_state() -> None:
     st.session_state.setdefault("inventory_days", 30)
     st.session_state.setdefault("payable_days", 30)
     st.session_state.setdefault("labor_regime", "Ecuador - cargas sociales")
-    st.session_state.setdefault("unified_basic_salary", 460.0)
+    st.session_state.setdefault("unified_basic_salary", finance.SBU_ECUADOR_2027)
     st.session_state.setdefault("annual_sbu_growth_rate_pct", 3.0)
     st.session_state.setdefault("employer_iess_rate_pct", 12.15)
     st.session_state.setdefault("employee_iess_rate_pct", 9.45)
@@ -754,7 +755,15 @@ STATE_KEYS_NO_PORTABLES = {
     "ai_usuario",
 }
 DRAFT_WIDGET_KEYS = {
+    "_generated_defaults", "_previous_metrics", "_previous_inputs",
     "products_editor", "team_editor", "expenses_editor", "investments_editor",
+    *(f"text_area_{index}" for index in range(1, len(SECTION_TITLES) + 1)),
+    "tab_theme_select", "tab_brand_name", "tab_headline", "tab_subheadline",
+    "tab_slogan", "tab_quote", "tab_logo_path", "tab_opp_title", "tab_opp_bullets",
+    "tab_val_text", "tab_mkt_title", "tab_mkt_bullets", "tab_prc_bullets",
+    "tab_contact_name", "tab_contact_email", "tab_contact_city", "tab_contact_role",
+    "tab_contact_phone", "tab_contact_web",
+    "mc_result", "mc_interp_res", "ai_audit_result", "ai_audit_results", "ai_audit_assistant",
 }
 
 
@@ -783,7 +792,7 @@ def collect_draft() -> dict[str, object]:
 
 
 def restore_draft(draft: dict[str, object]) -> None:
-    if draft.get("format") != "GJVcorp Business Plan":
+    if not isinstance(draft, dict) or draft.get("format") != "GJVcorp Business Plan":
         raise ValueError("El archivo no corresponde a GJVcorp Business Plan.")
     if as_int(draft.get("version"), 0) > DRAFT_VERSION:
         raise ValueError("El borrador fue creado con una versión más reciente.")
@@ -792,19 +801,23 @@ def restore_draft(draft: dict[str, object]) -> None:
     if not isinstance(values, dict) or not isinstance(tables, dict):
         raise ValueError("El borrador no contiene una estructura válida.")
 
-    for key in DRAFT_WIDGET_KEYS:
-        st.session_state.pop(key, None)
-    for key, value in values.items():
-        if key in DRAFT_SCALAR_KEYS:
-            st.session_state[key] = value
-    for key, payload in tables.items():
-        if key not in DRAFT_DATAFRAME_KEYS or not isinstance(payload, dict):
-            continue
+    # Preparar las cuatro tablas antes de tocar el único plan activo.
+    frames = {}
+    for key in DRAFT_DATAFRAME_KEYS:
+        payload = tables.get(key)
+        if not isinstance(payload, dict):
+            raise ValueError(f"Falta la tabla {key} o su formato es incorrecto.")
         columns = payload.get("columns")
         records = payload.get("records")
         if not isinstance(columns, list) or not isinstance(records, list):
             raise ValueError(f"La tabla '{key}' no es válida.")
-        st.session_state[key] = pd.DataFrame(records, columns=columns)
+        frames[key] = pd.DataFrame(records, columns=columns)
+
+    # Los editores mantienen su propio valor aunque cambie el texto inicial.
+    for key in DRAFT_WIDGET_KEYS | DRAFT_SCALAR_KEYS:
+        st.session_state.pop(key, None)
+    st.session_state.update({k: v for k, v in values.items() if k in DRAFT_SCALAR_KEYS})
+    st.session_state.update(frames)
 
 
 def clear_draft() -> None:
@@ -827,7 +840,7 @@ def clear_draft() -> None:
             "inventory_days": 0,
             "payable_days": 0,
             "labor_regime": "Otro país - solo salario base",
-            "unified_basic_salary": 0.0,
+            "unified_basic_salary": finance.SBU_ECUADOR_2027,
             "annual_sbu_growth_rate_pct": 0.0,
             "employer_iess_rate_pct": 0.0,
             "employee_iess_rate_pct": 0.0,
@@ -851,10 +864,6 @@ def clear_draft() -> None:
     st.session_state["team_df"] = DEFAULT_TEAM.iloc[0:0].copy()
     st.session_state["expenses_df"] = DEFAULT_EXPENSES.iloc[0:0].copy()
     st.session_state["investments_df"] = DEFAULT_INVESTMENTS.iloc[0:0].copy()
-    st.session_state.pop("mc_result", None)
-    st.session_state.pop("mc_interp_res", None)
-    st.session_state.pop("ai_audit_result", None)
-    st.session_state.pop("ai_audit_results", None)
     st.session_state["_draft_uploader_generation"] = (
         st.session_state.get("_draft_uploader_generation", 0) + 1
     )
@@ -1063,7 +1072,7 @@ def build_onepager_defaults(
 ) -> dict[str, str]:
     theme = st.session_state.get("onepager_theme", ONEPAGER_THEME_OPTIONS[0])
     preset = ONEPAGER_PRESETS.get(theme, ONEPAGER_PRESETS[ONEPAGER_THEME_OPTIONS[0]])
-    product_focus = ", ".join(product.name for product in inputs.product_lines[:3]) or "líneas de negocio priorizadas"
+    product_focus = ", ".join(product.name for product in inputs.product_lines) or "líneas de negocio priorizadas"
     return {
         "onepager_theme": theme,
         "onepager_brand_name": company_name,
@@ -1094,7 +1103,8 @@ def build_onepager_defaults(
             [
                 business_context["commercial_strategy"],
                 business_context["pricing_strategy"],
-                f"Modelo escalable a {inputs.years} años con crecimiento por etapas",
+                f"Productos y servicios: {product_focus}",
+                f"Ventas anuales de {money(base_result['annual_revenue'])} y EBITDA de {money(base_result['annual_ebitda'])}.",
             ]
         ),
         "onepager_contact_name": "",
@@ -1117,32 +1127,28 @@ def build_business_context_defaults(
     inputs: BusinessInputs,
     base_result: dict[str, object],
 ) -> dict[str, str]:
-    product_focus = ", ".join(product.name for product in inputs.product_lines[:3]) or "líneas de negocio priorizadas"
+    product_focus = ", ".join(p.name for p in inputs.product_lines)
     return {
-        "company_stage": "Etapa de montaje y puesta en marcha industrial",
-        "founding_background": f"{company_name} está constituida bajo la figura de {legal_structure} con centro de operaciones principal en la zona industrial de Manta, Manabí, aprovechando la conectividad vial y el acceso directo al Puerto de Manta para el abastecimiento regional e industrial en la Costa ecuatoriana.",
-        "problem_statement": f"El sector industrial y agroexportador ecuatoriano demanda materias primas recicladas de alta pureza (pellet, molido limpio y empaques) con precios competitivos y suministro constante, evitando la dependencia de polímeros vírgenes importados.",
-        "solution_summary": f"La empresa establece una planta de transformación de plástico posconsumo y posindustrial que procesa {product_focus}, atendiendo a {customer_focus.lower()} con especificaciones técnicas certificadas.",
+        "company_stage": "Etapa del proyecto por confirmar.",
+        "founding_background": f"{company_name} proyecta operar en {geographic_scope} bajo la figura de {legal_structure}.",
+        "problem_statement": purpose_statement,
+        "solution_summary": f"La oferta para {customer_focus} incluye {product_focus}.",
         "target_customer_detail": customer_focus,
-        "tam_sam_som": "TAM: $45M mercado de polímeros en Ecuador | SAM: $12M industria de empaques y reciclaje en la Costa | SOM: $850k captura proyectada año 1 a plena capacidad.",
-        "competition_overview": "Competencia integrada por recolección informal no procesada y comercializadores intermedios. La ventaja competitiva radica en el lavado de alta densidad, peletización en extrusora Covema y subestación propia de 150 kVA que reduce costos operativos.",
-        "commercial_strategy": "Ventas directas B2B a industrias transformadoras, convenios de abastecimiento constante de scrap con recicladores de Manabí/Guayas y contratos de suministro anual a 60 días plazo.",
-        "pricing_strategy": "Precios de mercado transparente por kg ($0.85/kg molido limpio a $1.90/kg funda industrial) respaldados en pruebas de laboratorio MFI/INEN y un costo directo de materia prima del 59%-60%.",
-        "operational_capacity": (
-            "La infraestructura considera la adquisición de un inmueble industrial optimizado de 600 m² en Manta por $120,000 USD (Terreno 600 m² a $45/m² = $27,000; Galpón metálico 350 m² a $185/m² = $64,750; Patio de maniobras 200 m² a $30/m² = $6,000; Oficinas y servicios 50 m² a $280/m² = $14,000; Cerramiento y licencias = $8,250). "
-            f"La planta cuenta con una subestación de 150 kVA y procesa hasta 51 Toneladas/mes (51,000 kg/mes) generando ventas proyectadas año 1 por {money(base_result['annual_revenue'])} con {len(inputs.investment_items)} activos fijos clave."
-        ),
-        "suppliers_and_logistics": "Abastecimiento directo con asociaciones de recicladores y fábricas de empaques en Manabí. Logística propia con camión de carga de 3.5 T y camioneta utilitaria 4x4 para compras urgentes y entrega B2B.",
+        "tam_sam_som": "Pendiente de cuantificar el mercado total, accesible y alcanzable.",
+        "competition_overview": "Contrastar precios, plazos y garantías con competidores y sustitutos.",
+        "commercial_strategy": f"El plan considera un cobro medio a {inputs.collection_days} días.",
+        "pricing_strategy": "Las tarifas y los costos unitarios corresponden al escenario base.",
+        "operational_capacity": f"Se proyectan ventas anuales de {money(base_result['annual_revenue'])}. Validar la capacidad por línea.",
+        "suppliers_and_logistics": f"Se presupuestan {inputs.inventory_days} días de inventario y {inputs.payable_days} días de pago a proveedores.",
         "use_of_funds": (
-            f"La necesidad total de financiación inicial es de {money(base_result['initial_funding_need'])}. "
-            "El aporte propio del promotor ($95,100 USD) comprende el parque de 9 máquinas de procesamiento en especie ($84,500 USD) y el paquete de gastos pre-operativos y regulatorios financiado por el promotor ($10,600 USD) "
-            "que cubre Licencia Ambiental MAATE ($3,500), Permisos Bomberos Manta ($1,200), Constitución Legal S.A. ($1,500), Registro de Marca SENADI ($750), "
-            "Reglamento de Seguridad MDT ($1,100), Fichas INEN ($900), Software Contable NIIF/SRI ($800) y Patente Municipal GAD Manta ($850). "
-            f"El saldo de {money(inputs.loan_amount)} corresponde al crédito bancario de inversión a 84 meses (7 años) al 9.5% de interés anual."
+            f"La inversión total es {money(base_result['initial_funding_need'])}. "
+            f"El aporte patrimonial es {money(base_result['equity_contribution'])} y el crédito es {money(inputs.loan_amount)}."
         ),
-        "milestones": "Hito 1: Adquisición de inmueble 600 m² y montaje de subestación 150 kVA (Meses 1-2) | Hito 2: Instalación de las 9 máquinas y pruebas de carga MFI (Mes 3) | Hito 3: Puesta en marcha comercial y despacho de 51 Tn/mes (Mes 4) | Hito 4: Estabilización de caja y cobertura de crédito (Mes 6).",
-        "key_risks": "Riesgos principales: Variación del precio del scrap plástico, fluctuaciones de voltaje (mitigado con subestación 150 kVA propia), gestión de cartera B2B a 60 días (mitigado con buffer de capital de trabajo) y cumplimiento del Plan de Manejo Ambiental MAATE.",
+        "milestones": "Validar demanda, cotizar inversiones y comprobar la capacidad antes de iniciar operaciones.",
+        "key_risks": "Medir el impacto de retrasos en cobros, menor demanda y aumentos de costo.",
     }
+
+
 def build_narrative_defaults(
     inputs: BusinessInputs,
     base_result: dict[str, object],
@@ -1152,7 +1158,6 @@ def build_narrative_defaults(
     purpose_statement: str,
     business_context: dict[str, str],
 ) -> dict[str, str]:
-    product_list = ", ".join(product.name for product in inputs.product_lines[:4]) or "líneas de reciclaje industrial"
     funding_need = float(base_result.get("initial_funding_need", 0.0))
     equity_contrib = float(base_result.get("equity_contribution", 0.0))
     equity_ratio = (equity_contrib / funding_need) if funding_need > 0 else 0.0
@@ -1165,61 +1170,46 @@ def build_narrative_defaults(
         if inputs.apply_ecuador_labor_benefits
         else "Régimen laboral genérico internacional (salarios base, sin cargas sociales de Ecuador)"
     )
+    catalog = "\n".join(plan_text.product_row(p) for p in plan_text.metrics(inputs, base_result)["products"])
     return {
         "Resumen Ejecutivo": (
-            f"El plan maestro requiere un despliegue total de capital de {money(base_result['initial_funding_need'])}, estructurado mediante un aporte patrimonial directo del promotor por {money(base_result['equity_contribution'])} ({percentage(equity_ratio)}) y un apalancamiento estratégico de {money(inputs.loan_amount)}. "
-            f"En el Año 1 de operaciones, se proyectan ingresos brutos por {money(base_result['annual_revenue'])}, generando un EBITDA de {money(base_result['annual_ebitda'])} y una utilidad neta de {money(base_result['annual_net_income'])}. "
-            f"La valoración del proyecto confirma su alta rentabilidad con un Valor Actual Neto (VAN) de {money(base_result['npv'])} a una tasa de descuento del {percentage(inputs.annual_discount_rate)}, "
-            f"una Tasa Interna de Retorno (TIR) del {percentage(base_result['irr_annual'])} y un periodo de recuperación del capital (Payback) estimado en {payback_text}."
+            f"{inputs.company_name} requiere una inversión total de {money(base_result['initial_funding_need'])}. "
+            f"El aporte patrimonial de {money(equity_contrib)} cubre el {percentage(equity_ratio)}. "
+            f"El crédito proyectado es {money(inputs.loan_amount)}.\n"
+            f"El primer año proyecta ventas de {money(base_result['annual_revenue'])}, EBITDA de {money(base_result['annual_ebitda'])} "
+            f"y utilidad neta de {money(base_result['annual_net_income'])}.\n"
+            f"El VAN al {percentage(inputs.annual_discount_rate)} es {money(base_result['npv'])} y la TIR es {percentage(base_result['irr_annual'])}. "
+            f"El plazo de recuperación estimado es {payback_text}."
         ),
-
         "Descripción de la Empresa y Equipo Operativo": (
-            f"1. GOBERNANZA CORPORATIVA Y ARQUITECTURA DE NEGOCIO:\n"
-            f"{business_context['founding_background']} La compañía se posiciona en {business_context['company_stage'].lower()}, respaldada por una estructura de gobernanza orientada al control riguroso de costos, la transparencia patrimonial y la ejecución disciplinada de sus objetivos de crecimiento.\n\n"
-            f"2. ESTRUCTURA DEL CAPITAL HUMANO Y ALINEACIÓN DE TALENTO:\n"
-            f"El liderazgo operativo se apoya en {len(inputs.team_roles)} áreas funcionales clave. La estructura salarial incorpora el marco de beneficios sociales y cargas patronales ({labor_context}), asegurando la atracción de profesionales de primer nivel en gestión técnica, comercial y financiera.\n\n"
-            f"3. HOJA DE RUTA E HITOS ESTRATÉGICOS:\n"
-            f"La ejecución se medirá mediante hitos cuantificables: {business_context['milestones']}. Cada hito cuenta con metas e indicadores clave de desempeño (KPIs) auditables para garantizar el cumplimiento estricto del plan de negocios."
+            f"{business_context['founding_background']}\n{business_context['company_stage']}\n"
+            f"Se presupuestan {sum(r.headcount for r in inputs.team_roles):g} personas. {labor_context}.\n"
+            f"Hitos del proyecto. {business_context['milestones']}"
         ),
         "Análisis de Mercado y Competencia": (
-            f"1. MERCADO OBJETIVO Y PERFIL DE DEMANDA SOLVENTE:\n"
-            f"La estrategia comercial se enfoca en {business_context['target_customer_detail'].lower()}, un segmento con alta frecuencia de compra y exigencia técnica que valora la estabilidad en el suministro, la calidad certificada y la eficiencia en costos.\n\n"
-            f"2. DIMENSIONAMIENTO DEL MERCADO (TAM / SAM / SOM):\n"
-            f"{business_context['tam_sam_som']} La compañía proyecta una penetración sistemática en {geographic_scope}, aprovechando la cercanía logística y la agilidad de respuesta comercial.\n\n"
-            f"3. ANÁLISIS COMPETITIVO Y FOSA DEFENSIVA (MOAT):\n"
-            f"{business_context['competition_overview']} {inputs.company_name} blinda su posición competitiva mediante una estructura de costos optimizada, acuerdos de suministro preferentes y un servicio enfocado en la maximización del valor para el cliente."
+            f"Mercado objetivo en {geographic_scope}\n{business_context['target_customer_detail']}\n"
+            f"TAM / SAM / SOM\n{business_context['tam_sam_som']}\n"
+            f"Competidores y sustitutos\n{business_context['competition_overview']}"
         ),
         "Productos o Servicios": (
-            f"1. ARQUITECTURA DEL PORTAFOLIO Y ESPECIFICACIONES TÉCNICAS:\n"
-            f"La oferta comercial abarca {len(inputs.product_lines)} líneas de negocio estratégicas: {product_list}. {business_context['solution_summary']} Cada producto ha sido diseñado con márgenes individuales de contribución que maximizan la rentabilidad del mix de ventas.\n\n"
-            f"2. PROCESO INDUSTRIAL Y ESTÁNDARES DE CALIDAD:\n"
-            f"El ciclo productivo integra activos de tecnología avanzada con protocolos de control de calidad en cada etapa. La capacidad instalada inicial garantiza la escalabilidad sin sobrecostos fijos ni estrangulamiento de oferta.\n\n"
-            f"3. INNOVACIÓN CONTINUA Y ESCALABILIDAD:\n"
-            f"El modelo cuenta con la flexibilidad necesaria para diversificar la oferta y adaptar especificaciones conforme a las tendencias del mercado y requerimientos de clientes ancla."
+            f"{business_context['solution_summary']}\n\nVENTAS MENSUALES PROYECTADAS SIN IVA\n{catalog}"
         ),
         "Estrategia de Marketing y Ventas": (
-            f"1. ESTRATEGIA GO-TO-MARKET Y CAPTURA DE CUENTAS CLAVE:\n"
-            f"{business_context['commercial_strategy']} El plan comercial combina prospección direct-to-business (B2B), acuerdos de suministro a largo plazo y la creación de una red de distribución regional.\n\n"
-            f"2. ESTRUCTURA DE PRECIOS Y SALUD FINANCIERA DE VENTAS:\n"
-            f"{business_context['pricing_strategy']} Se establece una política de crédito controlada a {inputs.collection_days} días promedio, asegurando la liquidez inmediata y minimizando la cartera vencida.\n\n"
-            f"3. EMBUDO DE CONVERSIÓN Y METAS DE INGRESOS:\n"
-            f"Con un equipo comercial incentivado por logro de metas, la empresa proyecta consolidar una facturación de {money(base_result['annual_revenue'])} en el primer año de operaciones, asegurando una cuota de mercado en crecimiento."
+            f"{business_context['commercial_strategy']}\n{business_context['pricing_strategy']}\n"
+            f"El modelo prevé cobro a {inputs.collection_days} días y ventas anuales de {money(base_result['annual_revenue'])}."
         ),
         "Plan de Operaciones y Logística": (
-            f"1. INFRAESTRUCTURA Y CAPACIDAD INSTALADA ESTRATÉGICA:\n"
-            f"{business_context['operational_capacity']} Los activos operativos han sido seleccionados e instalados para operar con máxima eficiencia, garantizando continuidad de planta y mantenimiento preventivo estandarizado.\n\n"
-            f"2. CADENA DE SUMINISTRO Y GESTIÓN DE CAPITAL DE TRABAJO:\n"
-            f"{business_context['suppliers_and_logistics']} Se negocian plazos de pago a proveedores de {inputs.payable_days} días y una rotación de inventarios de {inputs.inventory_days} días, optimizando el ciclo de conversión de efectivo (Cash Conversion Cycle).\n\n"
-            f"3. GESTIÓN INTEGRAL DE RIESGOS Y CUMPLIMIENTO REGULATORIO:\n"
-            f"{business_context['key_risks']} Se aplican rigurosos estándares de seguridad laboral, protección ambiental y cumplimiento normativo en {geographic_scope}, asegurando la continuidad de la licencia social y operativa."
+            f"{business_context['operational_capacity']}\n{business_context['suppliers_and_logistics']}\n"
+            f"Inventario promedio de {inputs.inventory_days} días y pago a proveedores a {inputs.payable_days} días.\n"
+            f"{business_context['key_risks']}"
         ),
         "Proyecciones Financieras": (
-            f"1. MODELACIÓN MULTI-ANUAL Y SUPUESTOS ESTRATÉGICOS:\n"
-            f"El modelo financiero proyectado a {inputs.years} años integra supuestos conservadores de tasa de descuento ({percentage(inputs.annual_discount_rate)}), impuesto a la renta ({percentage(inputs.income_tax_rate)}) y reinversión de utilidades. {business_context['use_of_funds']}\n\n"
-            f"2. GENERACIÓN DE CAJA Y PUNTO DE EQUILIBRIO:\n"
-            f"En el escenario base, la compañía alcanza un punto de equilibrio anual de {money(base_result['break_even_sales_annual'])} ({money(base_result['break_even_sales_monthly'])}/mes) y acumula una posición final de caja de {money(base_result['ending_cash'])}, demostrando solidez financiera.\n\n"
-            f"3. VIABILIDAD COMPROBADA Y RETORNO PARA EL INVERSOR:\n"
-            f"El análisis de sensibilidad ratifica la resistencia del proyecto ante fluctuaciones de mercado. La combinación de un VAN de {money(base_result['npv'])} y una TIR del {percentage(base_result['irr_annual'])} confirma una propuesta de inversión altamente rentable con excelente perfil de riesgo-retorno."
+            f"El horizonte de proyección es de {inputs.years} años. La tasa de descuento es {percentage(inputs.annual_discount_rate)} "
+            f"y el impuesto a la renta presupuestado es {percentage(inputs.income_tax_rate)}.\n"
+            f"Fuentes de financiación y uso de fondos\n{business_context['use_of_funds']}\n"
+            f"Punto de equilibrio anual de {money(base_result['break_even_sales_annual'])} y mensual de {money(base_result['break_even_sales_monthly'])}.\n"
+            f"El VAN es {money(base_result['npv'])} y la TIR es {percentage(base_result['irr_annual'])}. "
+            f"La posición final de caja es {money(base_result['ending_cash'])}."
         ),
     }
 
@@ -1315,12 +1305,36 @@ def build_onepager_config(
     }
 
 
+ONEPAGER_WIDGETS = {
+    "onepager_brand_name": "tab_brand_name",
+    "onepager_headline": "tab_headline",
+    "onepager_subheadline": "tab_subheadline",
+    "onepager_slogan": "tab_slogan",
+    "onepager_quote": "tab_quote",
+    "onepager_logo_path": "tab_logo_path",
+    "onepager_opportunity_title": "tab_opp_title",
+    "onepager_opportunity_bullets": "tab_opp_bullets",
+    "onepager_value_text": "tab_val_text",
+    "onepager_market_title": "tab_mkt_title",
+    "onepager_market_bullets": "tab_mkt_bullets",
+    "onepager_pricing_bullets": "tab_prc_bullets",
+    "onepager_contact_name": "tab_contact_name",
+    "onepager_contact_email": "tab_contact_email",
+    "onepager_contact_city": "tab_contact_city",
+    "onepager_contact_role": "tab_contact_role",
+    "onepager_contact_phone": "tab_contact_phone",
+    "onepager_contact_website": "tab_contact_web",
+}
+
+
 def seed_onepager_state(defaults: dict[str, Any], overwrite: bool = False) -> None:
     for key, value in defaults.items():
         if key == "onepager_theme":
             continue
         if overwrite or key not in st.session_state:
             try:
+                if overwrite and key in ONEPAGER_WIDGETS:
+                    st.session_state.pop(ONEPAGER_WIDGETS[key], None)
                 st.session_state[key] = value
             except Exception:
                 pass
@@ -1342,6 +1356,7 @@ def init_narrative_state(defaults: dict[str, str]) -> None:
         key = f"section_{index}"
         if key not in st.session_state:
             try:
+                st.session_state.pop(f"text_area_{index}", None)
                 st.session_state[key] = defaults[title]
             except Exception:
                 pass
@@ -1352,6 +1367,7 @@ def seed_narrative_state(defaults: dict[str, str], overwrite: bool = False) -> N
         key = f"section_{index}"
         if overwrite or key not in st.session_state:
             try:
+                st.session_state.pop(f"text_area_{index}", None)
                 st.session_state[key] = defaults[title]
             except Exception:
                 pass
@@ -1647,20 +1663,12 @@ with st.sidebar:
             '<div class="draft-intro">Conserve una copia en su equipo y continúe el trabajo cuando lo necesite.</div>',
             unsafe_allow_html=True,
         )
-        export_snapshot = collect_draft()
         company_slug = clean_text(st.session_state.get("company_name", "plan")) or "plan"
         safe_company_slug = "".join(
             character if character.isalnum() or character in "-_" else "_"
             for character in company_slug
         ).strip("_") or "plan"
-        st.download_button(
-            "Guardar borrador en mi equipo",
-            data=json.dumps(export_snapshot, ensure_ascii=False, indent=2),
-            file_name=f"BusinessPlan_{safe_company_slug}.json",
-            mime="application/json",
-            width="stretch",
-            key="draft_export_button",
-        )
+        draft_slot = st.empty()
         st.markdown('<div class="draft-section-label">Recuperar trabajo</div>', unsafe_allow_html=True)
         draft_upload_key = f"draft_import_file_{st.session_state.get('_draft_uploader_generation', 0)}"
         st.file_uploader(
@@ -1887,6 +1895,12 @@ if _growth_alerts:
 
 scenarios = calculate_all_scenarios(inputs)
 base = scenarios["Base"]
+previous_metrics = st.session_state.get("_previous_metrics")
+current_metrics = plan_text.metrics(inputs, base)
+if st.session_state.get("_previous_inputs") != inputs:
+    for result_key in ("mc_result", "mc_interp_res", "ai_audit_result", "ai_audit_results"):
+        st.session_state.pop(result_key, None)
+st.session_state["_previous_inputs"] = inputs
 business_context_defaults = build_business_context_defaults(
     company_name,
     legal_structure,
@@ -1896,7 +1910,7 @@ business_context_defaults = build_business_context_defaults(
     inputs,
     base,
 )
-seed_business_context_state(business_context_defaults, overwrite=False)
+plan_text.synchronize(st.session_state, business_context_defaults, {}, previous_metrics, current_metrics)
 business_context = get_business_context()
 onepager_defaults = build_onepager_defaults(
     company_name,
@@ -1913,7 +1927,7 @@ if apply_onepager_template:
 if refresh_onepager_from_model:
     seed_onepager_state(onepager_defaults, overwrite=True)
     st.rerun()
-seed_onepager_state(onepager_defaults, overwrite=False)
+plan_text.synchronize(st.session_state, onepager_defaults, ONEPAGER_WIDGETS, previous_metrics, current_metrics)
 default_sections = build_narrative_defaults(
     inputs,
     base,
@@ -1923,7 +1937,12 @@ default_sections = build_narrative_defaults(
     purpose_statement,
     business_context,
 )
-init_narrative_state(default_sections)
+if "_align_section" in st.session_state:
+    st.session_state.pop(f"text_area_{st.session_state.pop('_align_section')}", None)
+section_defaults = {f"section_{n}": default_sections[title] for n, title in enumerate(SECTION_TITLES, 1)}
+section_widgets = {f"section_{n}": f"text_area_{n}" for n in range(1, len(SECTION_TITLES)+1)}
+plan_text.synchronize(st.session_state, section_defaults, section_widgets, previous_metrics, current_metrics)
+st.session_state["_previous_metrics"] = current_metrics
 onepager_config = build_onepager_config(
     company_name,
     geographic_scope,
@@ -2288,6 +2307,7 @@ tab_model, tab_profile, tab_narrative, tab_montecarlo, tab_onepager, tab_dashboa
     ]
 )
 
+model_frames = {k: st.session_state[k].copy() for k in DRAFT_DATAFRAME_KEYS}
 with tab_model:
     st.subheader("Modelo estructurado del negocio")
     st.caption("Este bloque reemplaza el esquema plano anterior. Aquí se capturan líneas de negocio, equipo, gastos e inversiones comparables a un plan industrial real.")
@@ -2520,6 +2540,8 @@ with tab_model:
         )
 
     st.divider()
+    if any(not df.equals(st.session_state[k]) for k, df in model_frames.items()):
+        st.rerun()
     st.markdown("#### Resumen financiero inicial")
     funding_col1, funding_col2, funding_col3 = st.columns(3)
     funding_col1.metric("Inversión + capital de trabajo", money(base["initial_funding_need"]))
@@ -2567,7 +2589,7 @@ with tab_profile:
 
     form_col1, form_col2 = st.columns(2)
     with form_col1:
-        if st.button("Regenerar redacción del plan desde este formulario", width="stretch"):
+        if st.button("Regenerar y reemplazar las siete secciones", width="stretch"):
             refreshed_context = get_business_context()
             refreshed_sections = build_narrative_defaults(
                 inputs,
@@ -2581,7 +2603,7 @@ with tab_profile:
             seed_narrative_state(refreshed_sections, overwrite=True)
             st.rerun()
     with form_col2:
-        if st.button("Regenerar OnePager desde este formulario", width="stretch"):
+        if st.button("Regenerar y reemplazar el OnePager", width="stretch"):
             refreshed_context = get_business_context()
             refreshed_onepager = build_onepager_defaults(
                 company_name,
@@ -2595,9 +2617,12 @@ with tab_profile:
             seed_onepager_state(refreshed_onepager, overwrite=True)
             st.rerun()
 
+if business_context != get_business_context():
+    st.rerun()
+
 with tab_narrative:
     st.subheader("Redacción y Validación del Plan de Negocios")
-    st.caption("Escriba y valide la consistencia entre la narrativa corporativa y las proyecciones del modelo financiero.")
+    st.caption("Las cifras vinculadas se actualizan al recalcular. Revise las estimaciones escritas a mano. Regenerar una sección sustituye su texto.")
 
     eval_result = finance.evaluate_narrative_quality(narrative_sections, inputs, base)
 
@@ -2682,6 +2707,7 @@ with tab_narrative:
                     purpose_statement,
                     business_context,
                 )
+                st.session_state["_align_section"] = index
                 st.session_state[f"section_{index}"] = default_sec[title]
                 st.rerun()
         st.divider()
@@ -2720,6 +2746,8 @@ with tab_onepager:
         sync_btn_col1, sync_btn_col2 = st.columns(2)
         with sync_btn_col1:
             if st.button("🔄 Aplicar plantilla del sector", width="stretch", key="btn_apply_theme_in_tab"):
+                for widget_key in ONEPAGER_WIDGETS.values():
+                    st.session_state.pop(widget_key, None)
                 preset = ONEPAGER_PRESETS.get(selected_theme, ONEPAGER_PRESETS[ONEPAGER_THEME_OPTIONS[0]])
                 st.session_state["onepager_headline"] = preset["headline"]
                 st.session_state["onepager_subheadline"] = preset["subheadline"]
@@ -3809,3 +3837,16 @@ with tab_reports:
             "📊 **Modelo Excel (.xlsx):** Libro multi-pestaña con las tablas calculadas del modelo "
             "(resultados, no fórmulas editables)."
         )
+
+
+# Construir la descarga después de procesar todos los editores.
+with draft_slot.container():
+    export_snapshot = collect_draft()
+    st.download_button(
+        "Guardar borrador en mi equipo",
+        data=json.dumps(export_snapshot, ensure_ascii=False, indent=2),
+        file_name=f"BusinessPlan_{safe_company_slug}.json",
+        mime="application/json",
+        width="stretch",
+        key="draft_export_button",
+    )

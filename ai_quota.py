@@ -28,7 +28,7 @@ def _default_db_path() -> Path:
     configurada = os.environ.get("AI_CUOTA_DB", "").strip()
     if configurada:
         return Path(configurada)
-    candidata = Path(__file__).resolve().parent / "ai_quota.sqlite3"
+    candidata = Path(__file__).resolve().parent / "data" / "ai_quota.sqlite3"
     try:
         candidata.parent.mkdir(parents=True, exist_ok=True)
         with candidata.open("a", encoding="utf-8"):
