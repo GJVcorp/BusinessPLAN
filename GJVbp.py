@@ -78,7 +78,7 @@ if not _compatible_engine(finance):
 
 def _reports_compatible(auditor, reports):
     return (callable(getattr(auditor, "montecarlo_sections", None))
-            and getattr(reports, "REPORT_API", None) == 1
+            and getattr(reports, "REPORT_API", None) == 2
             and getattr(reports, "ai_auditor", None) is auditor)
 
 
@@ -295,85 +295,8 @@ ONEPAGER_PRESETS = {
     },
 }
 
-DEFAULT_PRODUCTS = pd.DataFrame(
-    [
-        ["Plástico PP Pellet Procesado", "kg", 10000.0, 14000.0, 18000.0, 1.20, 1.45, 1.65, 0.85, "IVA 15%", "IVA 15%", 0.08],
-        ["Plástico PP Molido Limpio", "kg", 12000.0, 16000.0, 20000.0, 0.70, 0.85, 1.00, 0.50, "IVA 15%", "IVA 15%", 0.07],
-        ["Plástico Inyección Reciclado", "kg", 6000.0, 9000.0, 12000.0, 1.30, 1.55, 1.80, 0.92, "IVA 15%", "IVA 15%", 0.08],
-        ["Plástico Funda Industrial", "kg", 8000.0, 12000.0, 15000.0, 1.60, 1.90, 2.20, 1.15, "IVA 15%", "IVA 15%", 0.08],
-    ],
-    columns=[
-        "Línea",
-        "Unidad de medida",
-        "Cant. Mínima",
-        "Cant. Esperada",
-        "Cant. Máxima",
-        "Precio Mínimo",
-        "Precio Esperado",
-        "Precio Máximo",
-        "Costo variable unitario",
-        "IVA ventas",
-        "IVA costos",
-        "Crecimiento anual %",
-    ],
-)
+EXAMPLE_FILE = Path(__file__).resolve().with_name("BusinessPlan_Ejemplo.json")
 
-DEFAULT_TEAM = pd.DataFrame(
-    [
-        ["Gerencia General / Planta", 1.0, 1200.0, 0.04, 2],
-        ["Contador / Administrador", 1.0, 600.0, 0.04, 2],
-        ["Jefe de Planta / Mantenimiento", 1.0, 750.0, 0.04, 2],
-        ["Asistente Administrativo / Conserjería", 1.0, finance.SBU_ECUADOR_2027, 0.03, 2],
-        ["Operarios de Planta (SBU)", 3.0, finance.SBU_ECUADOR_2027, 0.03, 2],
-    ],
-    columns=[
-        "Rol",
-        "Personas",
-        "Salario base mensual",
-        "Crecimiento anual %",
-        "Fondo reserva desde año",
-    ],
-)
-
-DEFAULT_EXPENSES = pd.DataFrame(
-    [
-        ["Energía Eléctrica Industrial 150 kVA (CNEL Manabí)", 1300.0, 0.03],
-        ["Agua Potable y Lavado Industrial (EAPAM Manta)", 420.0, 0.03],
-        ["Mantenimiento, Repuestos y Cuchillas de Molino", 950.0, 0.04],
-        ["Combustible Flota (Camión 3.5T + Camioneta 4x4)", 750.0, 0.04],
-        ["Seguros Industriales (Póliza Todo Riesgo Manta)", 380.0, 0.03],
-        ["Asesoría Contable, Legal y Permisos Municipales", 450.0, 0.03],
-        ["Internet Fibra Dedicada & GPS Flota", 140.0, 0.03],
-        ["Marketing B2B, Prospección Comercial y Viáticos", 500.0, 0.05],
-    ],
-    columns=["Gasto", "Monto mensual", "Crecimiento anual %"],
-)
-
-DEFAULT_INVESTMENTS = pd.DataFrame(
-    [
-        ["Terreno e Inmueble Galpón Industrial Manta (600 m²)", 120000.0, 20, 1],
-        ["Extrusora de fundas COVEMA 1100", 20000.0, 5, 1],
-        ["Inyectora semiautomática 400 gr", 15500.0, 5, 1],
-        ["Moldes varios de inyección", 14000.0, 5, 1],
-        ["Peletizadora plástico 55 mm", 8500.0, 5, 1],
-        ["Lavadora de plástico centrífuga", 8200.0, 5, 1],
-        ["Selladora lateral INDEMO 750", 5500.0, 5, 1],
-        ["Molino de plástico industrial 30 HP", 4800.0, 5, 1],
-        ["Sistema de corte y tracción", 4200.0, 5, 1],
-        ["Aglutinadora de plástico 40 HP", 3800.0, 5, 1],
-        ["Subestación Eléctrica 150 kVA Trifásica (CNEL)", 19500.0, 10, 1],
-        ["Montaje, Instalación Electromecánica y Puesta en Marcha", 14500.0, 10, 1],
-        ["Licencia Ambiental MAATE, Permisos Bomberos & Constitución Legal", 10600.0, 5, 1],
-        ["Compresor de Aire Industrial (10-15 HP con Tanque)", 4500.0, 5, 1],
-        ["Equipo de Soldadura TIG/MIG & Taller Mecánico", 3800.0, 5, 1],
-        ["Stock Inicial Repuestos, Cuchillas y Aceite Hidráulico", 3200.0, 3, 1],
-        ["Vehículo Utilitario de Carga Usado (Camión 3.5 T)", 18500.0, 5, 1],
-        ["Camioneta Utilitaria Usada (D-Max / Wingle 4x4)", 14500.0, 5, 1],
-        ["Equipos de Logística, Balanzas, Transpaletas y EPPs", 8500.0, 5, 1],
-        ["Tecnología, Muebles y Equipos Administrativos", 6500.0, 3, 1],
-    ],
-    columns=["Concepto", "Importe", "Vida útil (años)", "Año adquisición"],
-)
 
 st.set_page_config(
     page_title="GJVcorp Business Plan",
@@ -707,6 +630,13 @@ with hero_brand:
 st.markdown('<div class="hero-bottom-space"></div>', unsafe_allow_html=True)
 
 
+def report_name(report: str) -> str:
+    return exporters.download_name(
+        report, st.session_state.get("project_short_name"), st.session_state.get("company_name"),
+        ruc=st.session_state.get("niif_ruc"), year=st.session_state.get("niif_anio"),
+    )
+
+
 def excel_table_download(
     df: pd.DataFrame,
     *,
@@ -717,7 +647,7 @@ def excel_table_download(
     st.download_button(
         label=label,
         data=exporters.create_table_excel(df, file_name.removesuffix(".xlsx")),
-        file_name=file_name,
+        file_name=report_name(file_name),
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         key=key,
         width="stretch",
@@ -734,10 +664,16 @@ def _anio_sugerido() -> int:
 
 
 def init_state() -> None:
-    st.session_state.setdefault("products_df", DEFAULT_PRODUCTS.copy())
-    st.session_state.setdefault("team_df", DEFAULT_TEAM.copy())
-    st.session_state.setdefault("expenses_df", DEFAULT_EXPENSES.copy())
-    st.session_state.setdefault("investments_df", DEFAULT_INVESTMENTS.copy())
+    if "products_df" not in st.session_state:
+        try:
+            restore_draft(json.loads(EXAMPLE_FILE.read_text(encoding="utf-8-sig")))
+        except (OSError, ValueError, TypeError):
+            clear_draft()
+            st.warning("No se pudo abrir el ejemplo. Puede empezar en blanco o importar un plan.")
+    for key, value in _blank_parameters().items():
+        st.session_state.setdefault(key, value)
+    st.session_state.setdefault("ai_model_id", "auto")
+    st.session_state.setdefault("ai_usuario", f"sesion-{uuid.uuid4().hex[:8]}")
     # Migra sesiones creadas antes de incorporar unidades de medida.
     if "Unidad de medida" not in st.session_state["products_df"].columns:
         products_df = st.session_state["products_df"].copy()
@@ -782,45 +718,44 @@ def init_state() -> None:
         team_df = team_df.rename(
             columns={"Costo mensual por persona": "Salario base mensual"}
         )
-    st.session_state.setdefault("company_name", "GJVrecycle S.A. - División PLÁSTICOS Y POLÍMEROS")
-    st.session_state.setdefault("legal_structure", "Sociedad Anónima")
-    st.session_state.setdefault("geographic_scope", "Manta, Manabí y región Costa del Ecuador")
-    st.session_state.setdefault("customer_focus", "empresas constructoras, agroindustria, distribuidores B2B y compradores de insumos reciclados en Ecuador")
-    st.session_state.setdefault("purpose_statement", "adquirir galpón industrial en Manta, transformar residuos reciclables en materias primas de alto valor y operar con viabilidad de caja real")
-    st.session_state.setdefault("years", 5)
-    # Identificación del formulario de la SCVS: vacío por omisión (sale «NO DISPONIBLE») y editable.
-    st.session_state.setdefault("niif_ruc", "")
-    st.session_state.setdefault("niif_expediente", "")
-    st.session_state.setdefault("niif_anio", str(_anio_sugerido()))
-    st.session_state.setdefault("loan_amount", 290_000.0)
-    st.session_state.setdefault("annual_interest_rate_pct", 9.5)
-    st.session_state.setdefault("loan_term_months", 84)
-    st.session_state.setdefault("annual_discount_rate_pct", 14.0)
-    st.session_state.setdefault("income_tax_rate_pct", 25.0)
-    st.session_state.setdefault("collection_days", 60)
-    st.session_state.setdefault("inventory_days", 30)
-    st.session_state.setdefault("payable_days", 30)
-    st.session_state.setdefault("labor_regime", "Ecuador - cargas sociales")
-    st.session_state.setdefault("unified_basic_salary", finance.SBU_ECUADOR_2027)
-    st.session_state.setdefault("annual_sbu_growth_rate_pct", 3.0)
-    st.session_state.setdefault("employer_iess_rate_pct", 12.15)
-    st.session_state.setdefault("employee_iess_rate_pct", 9.45)
-    st.session_state.setdefault("thirteenth_salary_rate_pct", 8.3333)
-    st.session_state.setdefault("vacation_provision_rate_pct", 4.1667)
-    st.session_state.setdefault("reserve_fund_rate_pct", 8.3333)
-    st.session_state.setdefault("ai_model_id", "auto")
-    st.session_state.setdefault("ai_usuario", f"sesion-{uuid.uuid4().hex[:8]}")
-    st.session_state.setdefault("worker_profit_sharing_rate_pct", 15.0)
-    st.session_state.setdefault("legal_reserve_rate_pct", 10.0)
-    st.session_state.setdefault("vat_enabled", True)
-    st.session_state.setdefault("vat_options_text", "IVA 15%=15\nIVA 0%=0\nExento=0\nNo objeto=0")
-    st.session_state.setdefault("operating_expense_vat_category", "IVA 15%")
-    st.session_state.setdefault("investment_vat_category", "IVA 15%")
-    st.session_state.setdefault("onepager_theme", "Reciclaje Industrial")
-
+    st.session_state["team_df"] = team_df
 
 
 DRAFT_VERSION = 1
+BLANK_COLUMNS = {
+    "products_df": [
+        "Línea",
+        "Unidad de medida",
+        "Cant. Mínima",
+        "Cant. Esperada",
+        "Cant. Máxima",
+        "Precio Mínimo",
+        "Precio Esperado",
+        "Precio Máximo",
+        "Costo variable unitario",
+        "IVA ventas",
+        "IVA costos",
+        "Crecimiento anual %"
+    ],
+    "team_df": [
+        "Rol",
+        "Personas",
+        "Salario base mensual",
+        "Crecimiento anual %",
+        "Fondo reserva desde año"
+    ],
+    "expenses_df": [
+        "Gasto",
+        "Monto mensual",
+        "Crecimiento anual %"
+    ],
+    "investments_df": [
+        "Concepto",
+        "Importe",
+        "Vida útil (años)",
+        "Año adquisición"
+    ]
+}
 DRAFT_DATAFRAME_KEYS = {
     "products_df",
     "team_df",
@@ -828,6 +763,7 @@ DRAFT_DATAFRAME_KEYS = {
     "investments_df",
 }
 DRAFT_SCALAR_KEYS = {
+    "project_short_name",
     "company_name", "legal_structure", "geographic_scope", "customer_focus",
     "purpose_statement", "years", "loan_amount", "annual_interest_rate_pct",
     "loan_term_months", "annual_discount_rate_pct", "income_tax_rate_pct",
@@ -925,6 +861,38 @@ def restore_draft(draft: dict[str, object]) -> None:
     st.session_state.update(frames)
 
 
+def _blank_parameters() -> dict[str, object]:
+    return {
+        "project_short_name": "", "company_name": "", "legal_structure": "Sociedad Anónima",
+        "geographic_scope": "", "customer_focus": "", "purpose_statement": "",
+        "niif_anio": str(_anio_sugerido()), "niif_ruc": "", "niif_expediente": "",
+        "years": 3,
+        "loan_amount": 0.0,
+        "annual_interest_rate_pct": 0.0,
+        "loan_term_months": 1,
+        "annual_discount_rate_pct": 0.0,
+        "income_tax_rate_pct": 0.0,
+        "collection_days": 0,
+        "inventory_days": 0,
+        "payable_days": 0,
+        "labor_regime": "Otro país - solo salario base",
+        "unified_basic_salary": finance.SBU_ECUADOR_2027,
+        "annual_sbu_growth_rate_pct": 0.0,
+        "employer_iess_rate_pct": 0.0,
+        "employee_iess_rate_pct": 0.0,
+        "thirteenth_salary_rate_pct": 0.0,
+        "vacation_provision_rate_pct": 0.0,
+        "reserve_fund_rate_pct": 0.0,
+        "worker_profit_sharing_rate_pct": 0.0,
+        "legal_reserve_rate_pct": 0.0,
+        "vat_enabled": False,
+        "vat_options_text": "IVA 15%=15\nIVA 0%=0\nExento=0\nNo objeto=0",
+        "operating_expense_vat_category": "IVA 0%",
+        "investment_vat_category": "IVA 0%",
+        "onepager_theme": "Proyecto General",
+    }
+
+
 def clear_draft() -> None:
     current_upload_key = f"draft_import_file_{st.session_state.get('_draft_uploader_generation', 0)}"
     for key in DRAFT_SCALAR_KEYS | DRAFT_DATAFRAME_KEYS | DRAFT_WIDGET_KEYS | {current_upload_key}:
@@ -933,42 +901,15 @@ def clear_draft() -> None:
         key: "" for key in DRAFT_SCALAR_KEYS
     }
 
-    blank_values.update(
-        {
-            "years": 3,
-            "loan_amount": 0.0,
-            "annual_interest_rate_pct": 0.0,
-            "loan_term_months": 1,
-            "annual_discount_rate_pct": 0.0,
-            "income_tax_rate_pct": 0.0,
-            "collection_days": 0,
-            "inventory_days": 0,
-            "payable_days": 0,
-            "labor_regime": "Otro país - solo salario base",
-            "unified_basic_salary": finance.SBU_ECUADOR_2027,
-            "annual_sbu_growth_rate_pct": 0.0,
-            "employer_iess_rate_pct": 0.0,
-            "employee_iess_rate_pct": 0.0,
-            "thirteenth_salary_rate_pct": 0.0,
-            "vacation_provision_rate_pct": 0.0,
-            "reserve_fund_rate_pct": 0.0,
-            "worker_profit_sharing_rate_pct": 0.0,
-            "legal_reserve_rate_pct": 0.0,
-            "vat_enabled": False,
-            "vat_options_text": "IVA 15%=15\nIVA 0%=0\nExento=0\nNo objeto=0",
-            "operating_expense_vat_category": "IVA 0%",
-            "investment_vat_category": "IVA 0%",
-            "onepager_theme": "Proyecto General",
-        }
-    )
+    blank_values.update(_blank_parameters())
     st.session_state.update(blank_values)
     st.session_state["products_df"] = pd.DataFrame(
         [["Nueva línea", "unidad", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "IVA 0%", "IVA 0%", 0.0]],
-        columns=DEFAULT_PRODUCTS.columns,
+        columns=BLANK_COLUMNS["products_df"],
     )
-    st.session_state["team_df"] = DEFAULT_TEAM.iloc[0:0].copy()
-    st.session_state["expenses_df"] = DEFAULT_EXPENSES.iloc[0:0].copy()
-    st.session_state["investments_df"] = DEFAULT_INVESTMENTS.iloc[0:0].copy()
+    st.session_state["team_df"] = pd.DataFrame(columns=BLANK_COLUMNS["team_df"])
+    st.session_state["expenses_df"] = pd.DataFrame(columns=BLANK_COLUMNS["expenses_df"])
+    st.session_state["investments_df"] = pd.DataFrame(columns=BLANK_COLUMNS["investments_df"])
     st.session_state["_draft_uploader_generation"] = (
         st.session_state.get("_draft_uploader_generation", 0) + 1
     )
@@ -1768,18 +1709,13 @@ with st.sidebar:
             '<div class="draft-intro">Conserve una copia en su equipo y continúe el trabajo cuando lo necesite.</div>',
             unsafe_allow_html=True,
         )
-        company_slug = clean_text(st.session_state.get("company_name", "plan")) or "plan"
-        safe_company_slug = "".join(
-            character if character.isalnum() or character in "-_" else "_"
-            for character in company_slug
-        ).strip("_") or "plan"
         draft_slot = st.empty()
         st.markdown('<div class="draft-section-label">Recuperar trabajo</div>', unsafe_allow_html=True)
         draft_upload_key = f"draft_import_file_{st.session_state.get('_draft_uploader_generation', 0)}"
         st.file_uploader(
             "Seleccionar borrador JSON", type=["json"], key=draft_upload_key,
             on_change=import_uploaded_draft,
-            help="Seleccione un archivo BusinessPlan_*.json descargado anteriormente.",
+            help="Seleccione un plan JSON guardado con esta versión o una anterior.",
         )
         st.button(
             "Limpiar y comenzar de nuevo", on_click=clear_draft,
@@ -1792,6 +1728,8 @@ with st.sidebar:
 
 
     with st.expander("Datos generales", expanded=True):
+        st.text_input("Nombre corto del proyecto", key="project_short_name", max_chars=96,
+                      help="Identifica todas las descargas. Si queda vacío, se usa el nombre de la empresa.")
         company_name = st.text_input("Empresa", key="company_name")
         legal_structure = st.text_input("Estructura legal", key="legal_structure")
         geographic_scope = st.text_input("Mercado inicial", key="geographic_scope")
@@ -2112,7 +2050,7 @@ def _redibujar_dialogo(permitir_completo: bool = True) -> None:
             st.rerun()
 
 _NIIF_CACHE: dict[str, tuple] = {}
-_NIIF_DOC_CACHE: dict[tuple, tuple[bytes, str]] = {}
+_NIIF_DOC_CACHE: dict[tuple, bytes] = {}
 
 
 def _niif_artifacts(signature: str, inputs, base):
@@ -2136,7 +2074,7 @@ def _niif_artifacts(signature: str, inputs, base):
     return _NIIF_CACHE[signature]
 
 
-def _niif_documento(signature: str, inputs, base, proyeccion, documento: str, meta: dict) -> tuple[bytes, str]:
+def _niif_documento(signature: str, inputs, base, proyeccion, documento: str, meta: dict) -> bytes:
     """Devuelve el PDF del documento pedido y su nombre oficial, con la cabecera indicada.
 
     Se memoriza por firma del plan y datos de identificación: generar los dos documentos cuesta más
@@ -2153,10 +2091,7 @@ def _niif_documento(signature: str, inputs, base, proyeccion, documento: str, me
         pdf_bytes = exporters.create_scvs_eeff_pdf(
             inputs, base, proyeccion, documento=documento, company_meta=meta
         )
-        _NIIF_DOC_CACHE[clave] = (
-            pdf_bytes,
-            exporters.nombre_archivo_scvs(documento, meta.get("ruc"), meta.get("anio")),
-        )
+        _NIIF_DOC_CACHE[clave] = pdf_bytes
         while len(_NIIF_DOC_CACHE) > 4:
             _NIIF_DOC_CACHE.pop(next(iter(_NIIF_DOC_CACHE)))
     return _NIIF_DOC_CACHE[clave]
@@ -2385,14 +2320,13 @@ def show_ai_audit_modal():
             
             c_name = st.session_state.get("company_name", "Empresa") or "Empresa"
             pdf_bytes = exporters.build_ai_audit_pdf(c_name, res, chosen_ast)
-            safe_slug = clean_text(c_name) or "plan"
             
             btn_pdf_col, btn_print_col = st.columns(2)
             with btn_pdf_col:
                 st.download_button(
                     label="Descargar Informe AI (PDF)",
                     data=pdf_bytes,
-                    file_name=f"Informe_Auditoria_AI_{safe_slug}.pdf",
+                    file_name=report_name("Auditoria_IA.pdf"),
                     mime="application/pdf",
                     width="stretch",
                     key="dl_ai_pdf_modal",
@@ -2526,7 +2460,7 @@ with tab_model:
         excel_table_download(
             st.session_state["products_df"],
             label="Descargar líneas de negocio en Excel",
-            file_name="lineas_de_negocio.xlsx",
+            file_name="Lineas_Negocio.xlsx",
             key="download_products_excel",
         )
 
@@ -2588,7 +2522,7 @@ with tab_model:
         excel_table_download(
             st.session_state["team_df"],
             label="Descargar equipo en Excel",
-            file_name="equipo_y_nomina.xlsx",
+            file_name="Equipo_Nomina.xlsx",
             key="download_team_excel",
         )
 
@@ -2629,7 +2563,7 @@ with tab_model:
         excel_table_download(
             st.session_state["expenses_df"],
             label="Descargar gastos en Excel",
-            file_name="gastos_operativos.xlsx",
+            file_name="Gastos_Operativos.xlsx",
             key="download_expenses_excel",
         )
 
@@ -2659,7 +2593,7 @@ with tab_model:
         excel_table_download(
             st.session_state["investments_df"],
             label="Descargar inversiones en Excel",
-            file_name="inversiones.xlsx",
+            file_name="Inversiones_Iniciales.xlsx",
             key="download_investments_excel",
         )
 
@@ -2676,7 +2610,7 @@ with tab_model:
     excel_table_download(
         base["funding_needs"],
         label="Descargar financiación en Excel",
-        file_name="financiacion_inicial.xlsx",
+        file_name="Financiacion_Inicial.xlsx",
         key="download_funding_excel",
     )
 
@@ -2685,7 +2619,7 @@ with tab_model:
     excel_table_download(
         base["annual_payroll"],
         label="Descargar costo patronal en Excel",
-        file_name="costo_patronal_proyectado.xlsx",
+        file_name="Costo_Patronal_Proyectado.xlsx",
         key="download_payroll_excel",
     )
 
@@ -3025,7 +2959,7 @@ with tab_onepager:
         st.download_button(
             label="📥 Descargar OnePager PDF Actualizado",
             data=live_onepager_bytes,
-            file_name=f"onepager_{company_name.lower().replace(' ', '_')}.pdf",
+            file_name=report_name("OnePager.pdf"),
             mime="application/pdf",
             width="stretch",
             key="btn_download_onepager_in_tab",
@@ -3239,7 +3173,7 @@ with tab_dashboard:
     excel_table_download(
         comparison_df,
         label="Descargar comparación en Excel",
-        file_name="comparacion_escenarios.xlsx",
+        file_name="Comparacion_Escenarios.xlsx",
         key="download_comparison_excel",
     )
 
@@ -3560,7 +3494,7 @@ with tab_montecarlo:
         st.download_button(
             label="🖨️ Descargar Informe MONTECARLO (PDF)",
             data=mc_interp_pdf_bytes,
-            file_name="Interpretacion_Financiera_Montecarlo.pdf",
+            file_name=report_name("Montecarlo.pdf"),
             mime="application/pdf",
             width="stretch",
             key="btn_download_mc_interp_pdf_main",
@@ -3713,7 +3647,7 @@ with tab_montecarlo:
     excel_table_download(
         percentiles_data,
         label="Descargar simulación Montecarlo en Excel",
-        file_name="simulacion_montecarlo_percentiles.xlsx",
+        file_name="Montecarlo_Percentiles.xlsx",
         key="download_mc_percentiles_excel",
     )
 
@@ -3739,7 +3673,21 @@ with tab_reports:
     selected_table = st.radio("Seleccione una tabla", list(table_options.keys()), horizontal=True)
     st.dataframe(style_df(table_options[selected_table]), hide_index=True, width="stretch", height=520)
     
-    selected_file_name = selected_table.lower().replace(" ", "_").replace("&", "y")
+    selected_file_name = {
+        "Ventas anuales": "Ventas_Anuales",
+        "Cuenta de resultados anual": "Resultados_Anuales",
+        "Costo patronal anual": "Costo_Patronal_Anual",
+        "Liquidación IVA anual": "IVA_Anual",
+        "Tesorería anual": "Tesoreria_Anual",
+        "Balance": "Balance",
+        "Inversiones": "Inversiones",
+        "Financiación": "Financiacion",
+        "P&L mensual año 1": "Resultados_Mensuales_A1",
+        "Costo patronal mensual año 1": "Costo_Patronal_Mensual_A1",
+        "Liquidación IVA mensual año 1": "IVA_Mensual_A1",
+        "Tesorería mensual año 1": "Tesoreria_Mensual_A1",
+        "Amortización": "Amortizacion",
+    }[selected_table]
     excel_table_download(
         table_options[selected_table],
         label=f"Descargar {selected_table} en Excel",
@@ -3776,9 +3724,9 @@ with tab_reports:
         )
         niif_dato1, niif_dato2, niif_dato3 = st.columns([1.2, 1, 1])
         with niif_dato1:
-            st.text_input("RUC", key="niif_ruc", placeholder="0990327610001")
+            st.text_input("RUC", key="niif_ruc", placeholder="13 dígitos")
         with niif_dato2:
-            st.text_input("Expediente SCVS", key="niif_expediente", placeholder="6196")
+            st.text_input("Expediente SCVS", key="niif_expediente", placeholder="Número de expediente")
         with niif_dato3:
             st.text_input("Año del ejercicio", key="niif_anio", placeholder=str(_anio_sugerido()))
 
@@ -3840,10 +3788,10 @@ with tab_reports:
                 st.caption(f"• {_aviso}")
 
         st.markdown("##### Descargar los dos documentos")
-        _balance_bytes, _balance_nombre = _niif_documento(
+        _balance_bytes = _niif_documento(
             _niif_firma, inputs, base, niif_projection, "balance", niif_meta
         )
-        _resultado_bytes, _resultado_nombre = _niif_documento(
+        _resultado_bytes = _niif_documento(
             _niif_firma, inputs, base, niif_projection, "resultado", niif_meta
         )
         niif_dl1, niif_dl2, niif_dl3 = st.columns([1, 1, 1])
@@ -3851,7 +3799,7 @@ with tab_reports:
             st.download_button(
                 label="Estado de Situación Financiera (PDF)",
                 data=_balance_bytes,
-                file_name=_balance_nombre,
+                file_name=report_name("balance"),
                 mime="application/pdf",
                 width="stretch",
                 key="download_btn_niif_balance",
@@ -3861,7 +3809,7 @@ with tab_reports:
             st.download_button(
                 label="Estado de Resultado Integral (PDF)",
                 data=_resultado_bytes,
-                file_name=_resultado_nombre,
+                file_name=report_name("resultado"),
                 mime="application/pdf",
                 width="stretch",
                 key="download_btn_niif_resultado",
@@ -3871,7 +3819,7 @@ with tab_reports:
             st.download_button(
                 label="EEFF NIIF (Excel)",
                 data=_niif_excel_bytes,
-                file_name=f"EEFF_NIIF_{safe_company_slug}.xlsx",
+                file_name=report_name("excel"),
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 width="stretch",
                 key="download_btn_niif_excel",
@@ -3901,7 +3849,7 @@ with tab_reports:
         st.download_button(
             label="OnePager (PDF)",
             data=onepager_bytes,
-            file_name=f"OnePager_{safe_company_slug}.pdf",
+            file_name=report_name("OnePager.pdf"),
             mime="application/pdf",
             width="stretch",
             key="download_btn_onepager_pdf",
@@ -3913,7 +3861,7 @@ with tab_reports:
         st.download_button(
             label="Análisis Montecarlo (PDF)",
             data=mc_onepager_bytes,
-            file_name="Interpretacion_Financiera_Montecarlo.pdf",
+            file_name=report_name("Montecarlo.pdf"),
             mime="application/pdf",
             width="stretch",
             key="download_btn_mc_onepager_pdf",
@@ -3925,7 +3873,7 @@ with tab_reports:
         st.download_button(
             label="Investment Deck (PDF)",
             data=investment_report_bytes,
-            file_name=f"Investment_Report_20Pags_{safe_company_slug}.pdf",
+            file_name=report_name("Investment_Report.pdf"),
             mime="application/pdf",
             width="stretch",
             key="download_btn_investment_deck",
@@ -3937,7 +3885,7 @@ with tab_reports:
         st.download_button(
             label="Anexo Financiero (PDF)",
             data=financial_annex_bytes,
-            file_name=f"Anexo_Tecnico_Financiero_{safe_company_slug}.pdf",
+            file_name=report_name("Anexo_Tecnico_Financiero.pdf"),
             mime="application/pdf",
             width="stretch",
             key="download_btn_financial_annex",
@@ -3949,7 +3897,7 @@ with tab_reports:
         st.download_button(
             label="Modelo Completo (Excel)",
             data=excel_bytes,
-            file_name=f"reporte_plan_negocios_{safe_company_slug}.xlsx",
+            file_name=report_name("Plan_Negocios.xlsx"),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             width="stretch",
             key="download_btn_excel_report",
@@ -3966,7 +3914,7 @@ with draft_slot.container():
     st.download_button(
         "Guardar borrador en mi equipo",
         data=json.dumps(export_snapshot, ensure_ascii=False, indent=2),
-        file_name=f"BusinessPlan_{safe_company_slug}.json",
+        file_name=report_name("BusinessPlan.json"),
         mime="application/json",
         width="stretch",
         key="draft_export_button",

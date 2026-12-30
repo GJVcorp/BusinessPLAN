@@ -161,15 +161,25 @@ def build_monte_carlo_histogram(mc_result: MonteCarloResult) -> go.Figure:
             hovertemplate="Intervalo VAN: %{x}<br>Iteraciones: %{y}<extra></extra>",
         ))
 
-    fig.add_vline(x=0, line_dash="solid", line_color="#f87171", line_width=3, annotation_text="VAN = $0 (Punto Neutro)", annotation_position="top left", annotation_font=dict(color="#f87171", size=12))
-    fig.add_vline(x=mc_result.p10_npv, line_dash="dash", line_color="#fbbf24", line_width=2, annotation_text=f"P10 (Pesimista): ${mc_result.p10_npv:,.0f}", annotation_position="top left", annotation_font=dict(color="#fbbf24", size=11))
-    fig.add_vline(x=mc_result.p50_npv, line_dash="solid", line_color="#38bdf8", line_width=2.5, annotation_text=f"P50 (Mediana): ${mc_result.p50_npv:,.0f}", annotation_position="top right", annotation_font=dict(color="#38bdf8", size=12))
-    fig.add_vline(x=mc_result.p90_npv, line_dash="dash", line_color="#34d399", line_width=2, annotation_text=f"P90 (Optimista): ${mc_result.p90_npv:,.0f}", annotation_position="top right", annotation_font=dict(color="#34d399", size=11))
+    # Las referencias no dependen de la distancia entre percentiles.
+    refs = (
+        (0, "Punto neutro", "#f87171", "solid", 3),
+        (mc_result.p10_npv, "P10 · Pesimista", "#fbbf24", "dash", 2),
+        (mc_result.p50_npv, "P50 · Mediana", "#38bdf8", "solid", 2.5),
+        (mc_result.p90_npv, "P90 · Optimista", "#34d399", "dash", 2),
+    )
+    for row, (value, label, color, dash, width) in enumerate(refs):
+        fig.add_vline(x=value, line_dash=dash, line_color=color, line_width=width)
+        fig.add_annotation(
+            xref="paper", yref="paper", x=0, y=1, xanchor="left", yanchor="bottom",
+            yshift=8 + (3 - row) * 21, showarrow=False,
+            text=f"<b>{label}</b>   ${value:,.0f}", font=dict(color=color, size=12),
+        )
 
     fig.update_layout(
         title=dict(
-            text=f"Distribución Estocástica del VAN ({mc_result.iterations:,} Iteraciones Montecarlo)",
-            font=dict(size=18, color="#f8fafc")
+            text=f"VAN · Montecarlo ({mc_result.iterations:,} simulaciones)",
+            x=0.02, y=0.98, yanchor="top", font=dict(size=15, color="#f8fafc")
         ),
         barmode="overlay",
         paper_bgcolor="rgba(15, 23, 42, 0.85)",
@@ -189,13 +199,13 @@ def build_monte_carlo_histogram(mc_result: MonteCarloResult) -> go.Figure:
         ),
         legend=dict(
             orientation="h",
-            yanchor="bottom",
-            y=1.02,
+            yanchor="top",
+            y=-0.24,
             xanchor="right",
             x=1,
             font=dict(color="#f8fafc")
         ),
-        margin=dict(l=40, r=40, t=80, b=40),
-        height=520,
+        margin=dict(l=40, r=40, t=140, b=110),
+        height=580,
     )
     return fig

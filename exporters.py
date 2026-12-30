@@ -16,7 +16,7 @@ from openpyxl.utils import get_column_letter
 import niif_mapping
 import ai_auditor
 
-REPORT_API = 1
+REPORT_API = 2
 from gjv_finance import BusinessInputs
 from legal_constraints import PROJECTION_FOOTER_TAG, PROJECTION_NOTICE
 
@@ -1316,6 +1316,13 @@ class InvestmentDeckPDF(BusinessPlanPDF):
         pass
 
 
+    deck_dark = True
+    deck_pages = 20
+
+    def footer(self):
+        _draw_pdf_footer(self, "Investment Report", self.page_no(), self.deck_pages, dark_mode=self.deck_dark)
+
+
 def _draw_deck_header(
     pdf: FPDF,
     page_num: int,
@@ -1347,7 +1354,7 @@ def _draw_deck_header(
         pdf.cell(50, 4, f"PÁG {page_num} / {total_pages}", align="R")
 
         _draw_pdf_logo_framed(pdf, x=242.0, y=3.5, w=48.0, h=16.0)
-        _draw_pdf_footer(pdf, "Investment Report", current_page=page_num, total_pages=total_pages, dark_mode=dark_mode)
+        pdf.deck_dark = dark_mode
         return 22.0
 
     # Modo Claro (Default)
@@ -1378,7 +1385,7 @@ def _draw_deck_header(
     pdf.line(12, 25, 237, 25)
 
     _draw_pdf_logo_framed(pdf, x=242.0, y=3.5, w=48.0, h=16.0)
-    _draw_pdf_footer(pdf, "Investment Report", current_page=page_num, total_pages=total_pages, dark_mode=dark_mode)
+    pdf.deck_dark = dark_mode
     return 28.0
 
 
@@ -1394,7 +1401,7 @@ def create_investment_report_pdf(
     pdf.set_auto_page_break(auto=False)
     pdf.set_title(f"Investment Report - {inputs.company_name}")
 
-    total_pages = 20
+    total_pages = pdf.deck_pages
     funding_need = float(base_result.get("initial_funding_need", 0.0))
     equity_contrib = float(base_result.get("equity_contribution", 0.0))
     equity_ratio = (equity_contrib / funding_need) if funding_need > 0 else 0.0
@@ -1530,7 +1537,7 @@ def create_investment_report_pdf(
             "Trazabilidad operativa y cumplimiento de estándares del sector."
         ], (242, 250, 246), (170, 220, 195), (0, 140, 110)),
         ("3. EL VALOR CREADO", [
-            "Optimizaciones de costo directo del 15% al 25% para clientes.",
+            "Validar el costo para el cliente frente a otras ofertas.",
             f"Generación de EBITDA superior a {_percentage(base_result['annual_ebitda'] / base_result['annual_revenue'] if base_result['annual_revenue'] > 0 else 0.25)} en Año 1.",
             "Contratos recurrentes con clientes clave e institucionales.",
             "Fosa defensiva sustentada en eficiencia de escala y servicio."
@@ -1568,7 +1575,7 @@ def create_investment_report_pdf(
         "4 pilares estratégicos que aseguran la rentabilidad, resiliencia y fosa defensiva del capital."
     )
 
-    inv_total_mach = float(base_result["investments"]["Importe"].sum()) if not base_result["investments"].empty else 129450.0
+    inv_total_mach = float(base_result["investments"]["Importe"].sum()) if not base_result["investments"].empty else 0.0
     ebitda_pct_str = _percentage(base_result['annual_ebitda'] / base_result['annual_revenue'] if base_result['annual_revenue'] > 0 else 0.25)
     ebitda_val_str = _money(base_result['annual_ebitda'])
 
@@ -1814,10 +1821,10 @@ def create_investment_report_pdf(
     pdf.ln()
 
     matrix_rows = [
-        ("Costo unitario de producción", "Optimizado (-15% al -25%)", "Variable / Inestable", "Alto (Aranceles / Flete)"),
+        ("Costo unitario de producción", "Por validar", "Variable / Inestable", "Alto (Aranceles / Flete)"),
         ("Estabilidad de especificación", "Homologada y auditada", "Sin control de calidad", "Alta"),
         ("Tiempo de entrega regional", "Inmediato / Local", "Variable", "30 a 60 días de flete"),
-        ("Trazabilidad y Sostenibilidad", "100% Garantizada", "Nula", "Alta huella de carbono"),
+        ("Trazabilidad y Sostenibilidad", "Por verificar", "Nula", "Alta huella de carbono"),
         ("Flexibilidad en lotes", "Alta adaptación B2B", "Baja", "Exige grandes volúmenes"),
     ]
 
@@ -1846,18 +1853,15 @@ def create_investment_report_pdf(
     )
 
     inv_list = inputs.investment_items
-    if inv_list:
-        b1_items = [f"{item.name}: {_money(item.amount)}" for item in inv_list[:3]]
-        b2_items = [f"{item.name}: {_money(item.amount)}" for item in inv_list[3:6]] or ["Equipamiento complementario", "Infraestructura auxiliar"]
-        b3_items = [f"{item.name}: {_money(item.amount)}" for item in inv_list[6:10]] or ["Sistemas de control y licencias", "Puesta en marcha e instalación"]
-    else:
-        b1_items = ["Maquinaria de proceso central: $35.000", "Equipos auxiliares de planta: $13.250"]
-        b2_items = ["Infraestructura de acondicionamiento: $11.500", "Sistemas de respaldo energético: $7.500"]
-        b3_items = ["Equipamiento de manufactura: $62.200", "Puesta en marcha e instalación: $6.000"]
+    def investment_group(items):
+        labels = [f"{item.name}: {_money(item.amount)}" for item in items[:4]]
+        if len(items) > 4:
+            labels[-1] = f"Otros {len(items)-3} activos: {_money(sum(i.amount for i in items[3:]))}"
+        return labels or ["Sin activos registrados"], sum(i.amount for i in items)
 
-    sum_b1 = sum(item.amount for item in inv_list[:3]) if inv_list else 48250.0
-    sum_b2 = sum(item.amount for item in inv_list[3:6]) if len(inv_list) > 3 else 19000.0
-    sum_b3 = sum(item.amount for item in inv_list[6:]) if len(inv_list) > 6 else 62200.0
+    b1_items, sum_b1 = investment_group(inv_list[:3])
+    b2_items, sum_b2 = investment_group(inv_list[3:6])
+    b3_items, sum_b3 = investment_group(inv_list[6:])
 
     plant_blocks = [
         (f"1. ACTIVOS CORE ({_money(sum_b1)})", b1_items, (240, 248, 245)),
@@ -1953,9 +1957,9 @@ def create_investment_report_pdf(
     )
 
     funnel = [
-        ("ETAPA 1: PROSPECCIÓN & VALIDACIÓN TÉCNICA", "Muestreo directo de pellet y material molido a 20 industrias clave de transformación e inyección."),
+        ("ETAPA 1: PROSPECCIÓN & VALIDACIÓN TÉCNICA", "Validar las características de la oferta y el precio con compradores potenciales."),
         ("ETAPA 2: CONTRATOS ANCLA DE SUMINISTRO", "Formalización de acuerdos marco anuales con volumen y precio preferencial para estabilizar caja."),
-        ("ETAPA 3: RED DE DISTRIBUCIÓN REGIONAL", "Penetración en canales mayoristas para líneas de manguera y fundas en mercado agrícola y construcción."),
+        ("ETAPA 3: RED DE DISTRIBUCIÓN REGIONAL", "Evaluar los canales de venta según su alcance, costo y plazo de cobro."),
     ]
 
     for idx, (ftitle, fdesc) in enumerate(funnel):
@@ -2106,7 +2110,7 @@ def create_investment_report_pdf(
     pdf.cell(87, 7, "% del Total", border=1, align="C", fill=True)
     pdf.ln()
 
-    inv_total_mach = float(base_result["investments"]["Importe"].sum()) if not base_result["investments"].empty else 129450.0
+    inv_total_mach = float(base_result["investments"]["Importe"].sum()) if not base_result["investments"].empty else 0.0
     working_cap = funding_need - inv_total_mach
 
     fund_rows = [
@@ -2290,16 +2294,16 @@ def create_investment_report_pdf(
     pdf.add_page()
     _draw_deck_header(
         pdf, 20, total_pages,
-        "ROADMAP 2026-2030 & CIERRE DE INVERSIÓN",
+        "ETAPAS PROPUESTAS Y CIERRE DE INVERSIÓN",
         "Cronograma de ejecución listo para inicio de operaciones y apertura de capital."
     )
 
     roadmap_steps = [
-        ("Q1 2026", "Cierre de Financiación", "Firma de acuerdos patrimoniales y desembolso del crédito bancario."),
-        ("Q2 2026", "Adquisición e Instalación", "Importación, montaje y pruebas operativas de las 9 máquinas clave."),
-        ("Q3 2026", "Inicio de Operaciones", "Puesta en marcha de planta y entrega de primeros pedidos B2B."),
-        ("Q4 2026", "Punto de Equilibrio", "Consolidación de ventas mensuales por sobre el umbral de equilibrio."),
-        ("2027 - 2030", "Escalamiento & Retorno", "Expansión de cuota de mercado regional y distribución de dividendos."),
+        ("Etapa 1", "Cierre de Financiación", "Firma de acuerdos patrimoniales y desembolso del crédito bancario."),
+        ("Etapa 2", "Adquisición e Instalación", "Verificar los recursos necesarios y realizar pruebas antes del inicio de operaciones."),
+        ("Etapa 3", "Inicio de Operaciones", "Puesta en marcha de planta y entrega de primeros pedidos B2B."),
+        ("Etapa 4", "Punto de Equilibrio", "Consolidación de ventas mensuales por sobre el umbral de equilibrio."),
+        ("Etapa 5", "Escalamiento & Retorno", "Expansión de cuota de mercado regional y distribución de dividendos."),
     ]
 
     rx, ry = 12.0, 34.0
@@ -2494,7 +2498,7 @@ def create_montecarlo_onepager_report(
     ai_interpretation: Dict[str, object] | None = None,
 ) -> bytes:
     """Genera el Informe Institucional Completo de Montecarlo con Interpretación Ejecutiva por IA y distribución del VAN."""
-    company_name = getattr(inputs, "company_name", "GJVrecycle S.A. - División PLÁSTICOS Y POLÍMEROS")
+    company_name = getattr(inputs, "company_name", "Empresa del proyecto")
     mc_metrics_payload = {
         "success_probability": getattr(mc_result, "success_probability", 0.0),
         "p50_npv": getattr(mc_result, "p50_npv", 0.0),
@@ -2750,7 +2754,7 @@ def create_montecarlo_interpretation_pdf(
         import gjv_finance as finance
         mc_result = finance.run_monte_carlo_simulation(inputs)
 
-    company_name = getattr(inputs, "company_name", "GJVrecycle S.A. - División PLÁSTICOS Y POLÍMEROS")
+    company_name = getattr(inputs, "company_name", "Empresa del proyecto")
     clean_comp = _pdf_safe_text(company_name or "Empresa")
 
     class MonteCarloInterpPDF(BusinessPlanPDF):
@@ -2923,13 +2927,11 @@ SCVS_DOCUMENTOS = {
     "balance": {
         "titulo": "ESTADO DE SITUACIÓN FINANCIERA",
         "iniciales": ("1", "2", "3"),
-        "archivo": "Balance_Estado_de_Situacion_Financiera",
         "frame": "esf_frame_formulario",
     },
     "resultado": {
         "titulo": "ESTADO DE RESULTADO INTEGRAL",
         "iniciales": ("4", "5", "6", "7", "8"),
-        "archivo": "Estado_de_Resultado_Integral",
         "frame": "eri_frame_formulario",
     },
 }
@@ -2954,12 +2956,35 @@ SCVS_CIERRE_NOTA = (
 )
 
 
-def nombre_archivo_scvs(documento: str, ruc: object = "", anio: object = "") -> str:
-    """Nombre oficial del documento: `RUC_ANIO_Balance_…pdf` o `RUC_ANIO_Estado_de_Resultado_…pdf`."""
-    configuracion = SCVS_DOCUMENTOS.get(documento) or SCVS_DOCUMENTOS["balance"]
-    identificacion = re.sub(r"[^0-9A-Za-z]", "", str(ruc or "")) or "SIN_RUC"
-    ejercicio = re.sub(r"[^0-9]", "", str(anio or "")) or "SIN_ANIO"
-    return f"{identificacion}_{ejercicio}_{configuracion['archivo']}.pdf"
+NIIF_DOWNLOADS = {
+    "balance": "Estado_Situacion_Financiera.pdf",
+    "resultado": "Estado_Resultado_Integral.pdf",
+    "excel": "EEFF_NIIF.xlsx",
+}
+
+
+def download_name(report: str, project="", company="", *, ruc="", year="") -> str:
+    """Nombre portable para todas las descargas del plan activo."""
+    import unicodedata
+
+    def clean(value):
+        text = unicodedata.normalize("NFC", str(value or ""))
+        text = re.sub(r"[^\w-]+", "_", text)
+        return re.sub(r"_+", "_", text).strip("_-")[:96].rstrip("_-")
+
+    prefix = clean(project) or clean(company) or "Proyecto"
+    if report in NIIF_DOWNLOADS:
+        identifier = re.sub(r"[^0-9]", "", str(ruc or ""))
+        period = re.sub(r"[^0-9]", "", str(year or ""))
+        if len(identifier) == 13:
+            prefix = identifier + " " + prefix
+        if len(period) == 4:
+            prefix += "_" + period
+        report = NIIF_DOWNLOADS[report]
+    stem, ext = Path(report).stem, Path(report).suffix.lower()
+    if not ext or not clean(stem) or not re.fullmatch(r"\.[a-z0-9]+", ext):
+        raise ValueError("Documento sin nombre o extensión válida")
+    return f"{prefix}_{clean(stem)}{ext}"
 
 
 def _scvs_datos(statements: Dict[str, object], documento: str) -> list[tuple[str, str, float]]:

@@ -10,5 +10,5 @@ from __future__ import annotations
 __all__ = ["APP_NAME", "APP_VERSION", "APP_VERSION_LABEL"]
 
 APP_NAME = "GJVcorp Business Plan"
-APP_VERSION = "0.83.2"
+APP_VERSION = "0.83.4"
 APP_VERSION_LABEL = f"v{APP_VERSION}"

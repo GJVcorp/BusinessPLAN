@@ -539,7 +539,7 @@ def montecarlo_sections(result: dict) -> tuple[str, str, str]:
 
 def generate_monte_carlo_interpretation(
     mc_metrics: Dict[str, Any],
-    company_name: str = "GJVrecycle S.A.",
+    company_name: str = "Empresa del proyecto",
     model_id: str = "auto",
     usuario: str = "",
     solo_local: bool = False,

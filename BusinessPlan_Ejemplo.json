@@ -1,0 +1,213 @@
+{
+  "format": "GJVcorp Business Plan",
+  "version": 1,
+  "saved_at": "2026-12-30T09:44:17-05:00",
+  "values": {
+    "project_short_name": "PapelDeLuna",
+    "company_name": "Taller Papel de Luna S.A. (ejemplo ficticio)",
+    "geographic_scope": "Cuenca, Ecuador",
+    "customer_focus": "papelerías, librerías y empresas que encargan artículos personalizados",
+    "purpose_statement": "fabricar y distribuir cuadernos, agendas y libretas en un taller de encuadernación",
+    "loan_amount": 15000.0,
+    "loan_term_months": 48,
+    "collection_days": 15,
+    "inventory_days": 20,
+    "payable_days": 15,
+    "onepager_theme": "Proyecto General",
+    "legal_structure": "Sociedad Anónima",
+    "years": 5,
+    "niif_ruc": "",
+    "niif_expediente": "",
+    "annual_interest_rate_pct": 9.5,
+    "annual_discount_rate_pct": 14.0,
+    "income_tax_rate_pct": 25.0,
+    "labor_regime": "Ecuador - cargas sociales",
+    "annual_sbu_growth_rate_pct": 3.0,
+    "employer_iess_rate_pct": 12.15,
+    "employee_iess_rate_pct": 9.45,
+    "thirteenth_salary_rate_pct": 8.3333,
+    "vacation_provision_rate_pct": 4.1667,
+    "reserve_fund_rate_pct": 8.3333,
+    "worker_profit_sharing_rate_pct": 15.0,
+    "legal_reserve_rate_pct": 10.0,
+    "vat_enabled": true,
+    "vat_options_text": "IVA 15%=15\nIVA 0%=0\nExento=0\nNo objeto=0",
+    "operating_expense_vat_category": "IVA 15%",
+    "investment_vat_category": "IVA 15%",
+    "unified_basic_salary": 500.0,
+    "niif_anio": "2027"
+  },
+  "tables": {
+    "products_df": {
+      "columns": [
+        "Línea",
+        "Unidad de medida",
+        "Cant. Mínima",
+        "Cant. Esperada",
+        "Cant. Máxima",
+        "Precio Mínimo",
+        "Precio Esperado",
+        "Precio Máximo",
+        "Costo variable unitario",
+        "IVA ventas",
+        "IVA costos",
+        "Crecimiento anual %"
+      ],
+      "records": [
+        {
+          "Línea": "Cuadernos A5",
+          "Unidad de medida": "unidad",
+          "Cant. Mínima": 950.0,
+          "Cant. Esperada": 1400.0,
+          "Cant. Máxima": 1750.0,
+          "Precio Mínimo": 3.8,
+          "Precio Esperado": 4.5,
+          "Precio Máximo": 5.0,
+          "Costo variable unitario": 1.95,
+          "IVA ventas": "IVA 15%",
+          "IVA costos": "IVA 15%",
+          "Crecimiento anual %": 0.05
+        },
+        {
+          "Línea": "Agendas personalizadas",
+          "Unidad de medida": "unidad",
+          "Cant. Mínima": 300.0,
+          "Cant. Esperada": 500.0,
+          "Cant. Máxima": 650.0,
+          "Precio Mínimo": 7.0,
+          "Precio Esperado": 8.0,
+          "Precio Máximo": 9.0,
+          "Costo variable unitario": 3.4,
+          "IVA ventas": "IVA 15%",
+          "IVA costos": "IVA 15%",
+          "Crecimiento anual %": 0.04
+        },
+        {
+          "Línea": "Libretas de bolsillo",
+          "Unidad de medida": "unidad",
+          "Cant. Mínima": 550.0,
+          "Cant. Esperada": 800.0,
+          "Cant. Máxima": 1000.0,
+          "Precio Mínimo": 2.0,
+          "Precio Esperado": 2.5,
+          "Precio Máximo": 3.0,
+          "Costo variable unitario": 1.0,
+          "IVA ventas": "IVA 15%",
+          "IVA costos": "IVA 15%",
+          "Crecimiento anual %": 0.05
+        }
+      ]
+    },
+    "team_df": {
+      "columns": [
+        "Rol",
+        "Personas",
+        "Salario base mensual",
+        "Crecimiento anual %",
+        "Fondo reserva desde año"
+      ],
+      "records": [
+        {
+          "Rol": "Coordinación y ventas",
+          "Personas": 1.0,
+          "Salario base mensual": 850.0,
+          "Crecimiento anual %": 0.03,
+          "Fondo reserva desde año": 2
+        },
+        {
+          "Rol": "Encuadernación",
+          "Personas": 2.0,
+          "Salario base mensual": 620.0,
+          "Crecimiento anual %": 0.03,
+          "Fondo reserva desde año": 2
+        },
+        {
+          "Rol": "Acabados y empaque",
+          "Personas": 1.0,
+          "Salario base mensual": 550.0,
+          "Crecimiento anual %": 0.03,
+          "Fondo reserva desde año": 2
+        }
+      ]
+    },
+    "expenses_df": {
+      "columns": [
+        "Gasto",
+        "Monto mensual",
+        "Crecimiento anual %"
+      ],
+      "records": [
+        {
+          "Gasto": "Alquiler del taller",
+          "Monto mensual": 650.0,
+          "Crecimiento anual %": 0.03
+        },
+        {
+          "Gasto": "Servicios básicos",
+          "Monto mensual": 180.0,
+          "Crecimiento anual %": 0.03
+        },
+        {
+          "Gasto": "Mantenimiento de equipos",
+          "Monto mensual": 150.0,
+          "Crecimiento anual %": 0.03
+        },
+        {
+          "Gasto": "Distribución",
+          "Monto mensual": 230.0,
+          "Crecimiento anual %": 0.03
+        },
+        {
+          "Gasto": "Contabilidad externa",
+          "Monto mensual": 150.0,
+          "Crecimiento anual %": 0.03
+        },
+        {
+          "Gasto": "Promoción",
+          "Monto mensual": 140.0,
+          "Crecimiento anual %": 0.03
+        }
+      ]
+    },
+    "investments_df": {
+      "columns": [
+        "Concepto",
+        "Importe",
+        "Vida útil (años)",
+        "Año adquisición"
+      ],
+      "records": [
+        {
+          "Concepto": "Impresora de producción",
+          "Importe": 9800.0,
+          "Vida útil (años)": 5,
+          "Año adquisición": 1
+        },
+        {
+          "Concepto": "Guillotina de papel",
+          "Importe": 3500.0,
+          "Vida útil (años)": 8,
+          "Año adquisición": 1
+        },
+        {
+          "Concepto": "Encuadernadora",
+          "Importe": 4200.0,
+          "Vida útil (años)": 6,
+          "Año adquisición": 1
+        },
+        {
+          "Concepto": "Mesas de trabajo y estanterías",
+          "Importe": 1800.0,
+          "Vida útil (años)": 8,
+          "Año adquisición": 1
+        },
+        {
+          "Concepto": "Equipos de computación",
+          "Importe": 2200.0,
+          "Vida útil (años)": 3,
+          "Año adquisición": 1
+        }
+      ]
+    }
+  }
+}
