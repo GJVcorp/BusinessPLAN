@@ -1,4 +1,4 @@
-# Entorno verificado el 13/09/2026 con Python 3.11.0 (Windows).
+# Entorno verificado el 30/12/2026 con Python 3.11.0 (Windows).
 # Se declaran rangos compatibles con las versiones instaladas en .venv.
 streamlit>=1.41,<2
 pandas>=2.2,<4
@@ -7,6 +7,8 @@ numpy-financial>=1.0.0,<2
 plotly>=5.24,<7
 matplotlib>=3.9,<4
 openpyxl>=3.1,<4
+XlsxWriter>=3.2,<4
+Pillow>=10,<13
 fpdf2>=2.8,<3
 
 # Cliente HTTP de ai_auditor.py para los proveedores de IA (Gemini y Groq).

@@ -10,19 +10,18 @@ from typing import Dict
 import numpy as np
 import pandas as pd
 from fpdf import FPDF
-from openpyxl.styles import Alignment, Font, PatternFill
-from openpyxl.utils import get_column_letter
+from functools import lru_cache
 
 import niif_mapping
 import ai_auditor
 
-REPORT_API = 2
+REPORT_API = 3
 from gjv_finance import BusinessInputs
 from legal_constraints import PROJECTION_FOOTER_TAG, PROJECTION_NOTICE
 
 
 ACCENT = "#1F4E78"
-FILL = PatternFill("solid", fgColor="1F4E78")
+
 
 ONEPAGER_THEMES = {
     "Reciclaje Industrial": {
@@ -153,25 +152,147 @@ def _transpose_year_table(df: pd.DataFrame, index_col: str) -> pd.DataFrame:
     return transposed
 
 
-def _apply_workbook_style(workbook) -> None:
-    for worksheet in workbook.worksheets:
-        worksheet.freeze_panes = "A2"
-        worksheet.sheet_view.showGridLines = False
+BRAND_URL = "https://dataempresas.com/dataplan/"
+BRAND_MARK = "dataempresas.com/dataplan/"
+BRAND_CREDIT = "Generado con dataPLAN (software de GJVcorp · Gabriel Jiménez Villavicencio)"
+BRAND_DISCLAIMER = "— Contenido y cifras de responsabilidad exclusiva del usuario."
+BRAND_LOGO = Path(__file__).parent / "assets" / "logo-rentabilidad-ecuador.png"
 
-        for cell in worksheet[1]:
-            cell.font = Font(bold=True, color="FFFFFF")
-            cell.fill = FILL
-            cell.alignment = Alignment(horizontal="center")
 
-        for column_cells in worksheet.columns:
-            max_length = 0
-            column_index = column_cells[0].column
-            for cell in column_cells:
-                value = "" if cell.value is None else str(cell.value)
-                max_length = max(max_length, len(value))
-                if isinstance(cell.value, (int, float)):
-                    cell.number_format = '#,##0.00'
-            worksheet.column_dimensions[get_column_letter(column_index)].width = min(max(max_length + 2, 12), 36)
+@lru_cache(maxsize=8)
+def _brand_png(kind: str) -> bytes:
+    """Recursos generados en memoria, sin rutas de fuentes dependientes de Windows."""
+    from PIL import Image, ImageDraw, ImageFont
+    from matplotlib import get_data_path
+
+    fonts = Path(get_data_path()) / "fonts" / "ttf"
+    def font(size, bold=False):
+        return ImageFont.truetype(str(fonts / ("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf")), size)
+
+    if kind in ("logo", "print-logo"):
+        with Image.open(BRAND_LOGO) as src:
+            img = src.convert("RGBA")
+        img.thumbnail((150, 68) if kind == "print-logo" else (300, 138), Image.Resampling.LANCZOS)
+    elif kind == "credit":
+        img = Image.new("RGB", (1200, 150), "#eaf2f9")
+        draw = ImageDraw.Draw(img)
+        draw.rectangle((0, 0, 1200, 49), fill="#0a2546")
+        for y, text, color in [(25, BRAND_CREDIT, "white"), (74, BRAND_DISCLAIMER, "#0a2546"),
+                               (121, BRAND_MARK, "#1264af")]:
+            draw.text((600, y), text, font=font(24, y != 74), fill=color, anchor="mm")
+    else:
+        # El fondo de hoja no se imprime en Excel. La cabecera repite la marca en papel.
+        print_mode = kind.startswith("print")
+        landscape = kind.endswith("wide")
+        width = 560 if print_mode else 720
+        height = (375 if landscape else 510) if print_mode else 490
+        img = Image.new("RGBA", (width * 2, height * 2))
+        mark = Image.new("RGBA", (width * 2, 150))
+        draw = ImageDraw.Draw(mark)
+        draw.text((width, 75), BRAND_MARK, font=font(68 if print_mode else 78, True),
+                  fill=(15, 72, 126, 26), anchor="mm")
+        mark = mark.rotate(26, expand=True, resample=Image.Resampling.BICUBIC)
+        center = height * 2 - mark.height // 2 if print_mode else height
+        img.alpha_composite(mark, (width - mark.width // 2, center - mark.height // 2))
+    out = BytesIO()
+    if kind == "screen":
+        img = img.resize((width, height), Image.Resampling.LANCZOS)
+    img.save(out, format="PNG", dpi=(192, 192) if kind.startswith("print") else (96, 96))
+    return out.getvalue()
+
+
+def _excel_book(sheets):
+    """Una ruta para tablas, modelo integral y estados NIIF. Los datos quedan editables."""
+    import math
+    from xlsxwriter import Workbook
+
+    output = BytesIO()
+    with Workbook(output, {"in_memory": True, "strings_to_formulas": False,
+                           "strings_to_urls": False, "nan_inf_to_errors": False}) as book:
+        book.set_properties({"author": "GJVcorp", "comments": BRAND_URL})
+        heading = book.add_format({"bold": True, "font_color": "white", "bg_color": "#12385d",
+                                   "valign": "bottom", "text_wrap": True, "font_size": 10})
+        section = book.add_format({"bold": True, "font_color": "#125b89", "bg_color": "#eaf2f9"})
+        text = book.add_format({"locked": False, "valign": "top", "text_wrap": True, "font_size": 10})
+        number = book.add_format({"locked": False, "valign": "top", "num_format": '#,##0.00', "font_size": 10})
+        percent = book.add_format({"locked": False, "valign": "top", "num_format": "0.00%", "font_size": 10})
+        for title, blocks in sheets:
+            ws = book.add_worksheet(title)
+            ws.hide_gridlines(2)
+            cols = max(1, max(len(df.columns) for _, df in blocks))
+            widths = [14] * cols
+            for _, frame in blocks:
+                for j, name in enumerate(frame.columns):
+                    sizes = [len(str(v)) for v in frame.iloc[:, j] if isinstance(v, str)]
+                    widths[j] = max(widths[j], min(max([len(str(name)) + 3] + sizes) + 2,
+                                                  90 if cols <= 2 else 64 if cols <= 4 else 32))
+            if cols == 1:
+                widths[0] = max(widths[0], 80)
+            if sum(widths) < 75:
+                widths[widths.index(max(widths))] += 75 - sum(widths)
+            for j, width in enumerate(widths):
+                ws.set_column(j, j, width)
+            wide = sum(widths) > 102
+            ws.set_paper(9)
+            if wide:
+                ws.set_landscape()
+            ws.fit_to_pages(1, 0)
+            ws.center_horizontally()
+            ws.set_margins(.3, .3, .56, .84)
+            ws.set_background(BytesIO(_brand_png("screen")))
+            ws.set_header('&L&"Calibri,Bold"&10&K125B89dataPLAN  /  &A&C&G&R&G',
+                          {"margin": .10, "scale_with_doc": False,
+                           "image_center": "marca.png",
+                           "image_data_center": BytesIO(_brand_png("print-wide" if wide else "print")),
+                           "image_right": "logo.png", "image_data_right": BytesIO(_brand_png("print-logo"))})
+            ws.set_footer('&C&"Calibri,Bold"&8&K0A2546' + BRAND_CREDIT +
+                          '\n&"Calibri,Regular"&8' + BRAND_DISCLAIMER +
+                          '\n&K1264AF' + BRAND_MARK + '&R&8&P / &N',
+                          {"margin": .20, "scale_with_doc": False})
+            # La fila de columnas continúa en A1 para los lectores de ESF y ERI.
+            row = 0
+            for label, frame in blocks:
+                if label:
+                    ws.merge_range(row, 0, row, cols-1, label, section)
+                    ws.set_row(row, 21)
+                    row += 1
+                head_h = max([21] + [15 * math.ceil((len(str(n))+2)/widths[j]) for j,n in enumerate(frame.columns)])
+                ws.set_row(row, head_h)
+                for j, name in enumerate(frame.columns):
+                    ws.write_string(row, j, str(name), heading)
+                row += 1
+                for record in frame.itertuples(index=False, name=None):
+                    lines = 1
+                    for j, v in enumerate(record):
+                        if pd.isna(v):
+                            ws.write_blank(row, j, None, text)
+                        elif isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v):
+                            rate = str(frame.columns[j]) == "TIR anual" or (
+                                title == "Resumen" and j == 1 and str(record[0]) in {
+                                    "TIR anual", "Margen de contribución", "Fondo de reserva",
+                                    "Interés anual", "Tasa anual de descuento", "Tasa de impuesto",
+                                    "Crecimiento anual del SBU", "IESS patronal", "IESS personal retenido",
+                                    "Provisión décimo tercero", "Provisión décimo cuarto", "Provisión vacaciones"})
+                            ws.write_number(row, j, v, percent if rate else number)
+                        else:
+                            val = str(v)
+                            ws.write_string(row, j, val, text)
+                            lines = max(lines, sum(max(1, math.ceil(len(t)/(widths[j]*.93))) for t in val.splitlines()))
+                    ws.set_row(row, min(408, lines * 15 + 4))
+                    row += 1
+                row += 1
+            freeze = 2 if blocks[0][0] else 1
+            ws.freeze_panes(freeze, 0)
+            ws.repeat_rows(0, freeze-1)
+            # La firma en pantalla es un dibujo, no filas contables. En papel se repite en el pie.
+            ws.print_area(0, 0, max(0, row-2), cols-1)
+            ws.insert_image(row, 0, "firma.png", {"image_data": BytesIO(_brand_png("credit")),
+                "x_scale": .42, "y_scale": .42, "url": BRAND_URL, "description": BRAND_CREDIT})
+            ws.insert_image(row+4, 0, "logo.png", {"image_data": BytesIO(_brand_png("logo")),
+                "x_scale": .38, "y_scale": .38, "url": BRAND_URL, "description": "GJVcorp"})
+            ws.protect("", {"select_unlocked_cells": True, "select_locked_cells": True,
+                            "format_columns": True, "format_rows": True, "autofilter": True})
+    return output.getvalue()
 
 
 def _build_assumptions_df(inputs: BusinessInputs) -> pd.DataFrame:
@@ -215,12 +336,8 @@ def _build_assumptions_df(inputs: BusinessInputs) -> pd.DataFrame:
 
 def create_table_excel(df: pd.DataFrame, sheet_name: str = "Tabla") -> bytes:
     """Genera un XLSX independiente para descargar cualquier tabla visible."""
-    output = BytesIO()
-    safe_sheet_name = (sheet_name or "Tabla")[:31]
-    with pd.ExcelWriter(output, engine="openpyxl") as writer:
-        df.to_excel(writer, sheet_name=safe_sheet_name, index=False)
-        _apply_workbook_style(writer.book)
-    return output.getvalue()
+    name = re.sub(r"[\\/*?:\[\]]", "_", sheet_name or "Tabla")[:31].strip("'") or "Tabla"
+    return _excel_book([(name, [(None, df)])])
 
 
 def create_excel_report(
@@ -231,8 +348,6 @@ def create_excel_report(
     writing_feedback: list[str],
 ) -> bytes:
     """Crea un Excel en memoria con narrativa y estados financieros."""
-    output = BytesIO()
-
     assumptions = _build_assumptions_df(inputs)
     scenario_summary = pd.DataFrame(
         [
@@ -266,44 +381,26 @@ def create_excel_report(
     )
     feedback_df = pd.DataFrame({"Observación": writing_feedback or ["Sin observaciones automáticas."]})
 
-    with pd.ExcelWriter(output, engine="openpyxl") as writer:
-        assumptions.to_excel(writer, sheet_name="Resumen", index=False, startrow=1)
-        kpis.to_excel(writer, sheet_name="Resumen", index=False, startrow=len(assumptions) + 4)
-        scenario_summary.to_excel(writer, sheet_name="Resumen", index=False, startrow=len(assumptions) + len(kpis) + 7)
-
-        base_result["annual_sales"].to_excel(writer, sheet_name="Ventas Anuales", index=False)
-        base_result["annual_pnl"].to_excel(writer, sheet_name="P&L Anual", index=False)
-        base_result["annual_payroll"].to_excel(writer, sheet_name="Costo Patronal", index=False)
-        base_result["annual_vat"].to_excel(writer, sheet_name="IVA Anual", index=False)
-        base_result["annual_cash_flow"].to_excel(writer, sheet_name="Tesorería Anual", index=False)
-        base_result["balance_sheet"].to_excel(writer, sheet_name="Balance", index=False)
-        base_result["investments"].to_excel(writer, sheet_name="Inversiones", index=False)
-        base_result["funding_needs"].to_excel(writer, sheet_name="Financiación", index=False)
-        base_result["monthly_pnl"].to_excel(writer, sheet_name="P&L Mensual A1", index=False)
-        base_result["monthly_payroll"].to_excel(writer, sheet_name="Nómina Mensual A1", index=False)
-        base_result["monthly_vat"].to_excel(writer, sheet_name="IVA Mensual A1", index=False)
-        base_result["monthly_cash_flow"].to_excel(writer, sheet_name="Tesorería Mensual A1", index=False)
-        base_result["amortization"].to_excel(writer, sheet_name="Amortización", index=False)
-        narrative_df.to_excel(writer, sheet_name="Plan Narrativo", index=False)
-        feedback_df.to_excel(writer, sheet_name="Validación", index=False)
-
-        workbook = writer.book
-        _apply_workbook_style(workbook)
-
-        summary_ws = workbook["Resumen"]
-        summary_ws["A1"] = "SUPUESTOS DEL MODELO"
-        summary_ws["A1"].font = Font(bold=True, size=14, color="1F4E78")
-
-        kpi_title_row = len(assumptions) + 4
-        summary_ws.cell(kpi_title_row, 1, "INDICADORES CLAVE")
-        summary_ws.cell(kpi_title_row, 1).font = Font(bold=True, size=14, color="1F4E78")
-
-        scenario_title_row = len(assumptions) + len(kpis) + 7
-        summary_ws.cell(scenario_title_row, 1, "COMPARACIÓN DE ESCENARIOS")
-        summary_ws.cell(scenario_title_row, 1).font = Font(bold=True, size=14, color="1F4E78")
-
-    output.seek(0)
-    return output.getvalue()
+    return _excel_book([
+        ("Resumen", [("SUPUESTOS DEL MODELO", assumptions),
+                     ("INDICADORES CLAVE", kpis),
+                     ("COMPARACIÓN DE ESCENARIOS", scenario_summary)]),
+        ("Ventas Anuales", [(None, base_result["annual_sales"])]),
+        ("P&L Anual", [(None, base_result["annual_pnl"])]),
+        ("Costo Patronal", [(None, base_result["annual_payroll"])]),
+        ("IVA Anual", [(None, base_result["annual_vat"])]),
+        ("Tesorería Anual", [(None, base_result["annual_cash_flow"])]),
+        ("Balance", [(None, base_result["balance_sheet"])]),
+        ("Inversiones", [(None, base_result["investments"])]),
+        ("Financiación", [(None, base_result["funding_needs"])]),
+        ("P&L Mensual A1", [(None, base_result["monthly_pnl"])]),
+        ("Nómina Mensual A1", [(None, base_result["monthly_payroll"])]),
+        ("IVA Mensual A1", [(None, base_result["monthly_vat"])]),
+        ("Tesorería Mensual A1", [(None, base_result["monthly_cash_flow"])]),
+        ("Amortización", [(None, base_result["amortization"])]),
+        ("Plan Narrativo", [(None, narrative_df)]),
+        ("Validación", [(None, feedback_df)]),
+    ])
 
 
 PDF_TEXT_REPLACEMENTS = str.maketrans(
@@ -361,7 +458,7 @@ def _draw_pdf_logo_framed(pdf: FPDF, x: float, y: float, w: float = 40.0, h: flo
     pdf.rect(x, y, w, h, style="DF")
     
     try:
-        pdf.image(str(logo_path), x=x + 1.2, y=y + 1.2, w=w - 2.4, h=h - 2.4)
+        pdf.image(str(logo_path), x=x + 1.2, y=y + 1.2, w=w - 2.4, h=h - 2.4, keep_aspect_ratio=True, link=BRAND_URL)
     except Exception:
         pass
 
@@ -373,42 +470,43 @@ def _draw_pdf_footer(
     total_pages: int = 1,
     dark_mode: bool = False,
 ) -> None:
-    """Dibuja el pie de página oficial con link interactivo y branding en todas las hojas del PDF."""
-    page_w = pdf.w
-    page_h = pdf.h
-    margin_l = getattr(pdf, "l_margin", 10.0)
-    margin_r = getattr(pdf, "r_margin", 10.0)
-    content_w = page_w - margin_l - margin_r
-    
-    y_pos = page_h - 11.5
-    
-    if dark_mode:
-        pdf.set_draw_color(60, 70, 80)
-        pdf.set_text_color(148, 163, 184)
-    else:
-        pdf.set_draw_color(203, 213, 225)
-        pdf.set_text_color(100, 116, 139)
-        
-    pdf.line(margin_l, y_pos, page_w - margin_r, y_pos)
-    
-    pdf.set_xy(margin_l, y_pos + 1.5)
-    pdf.set_font("Helvetica", "I", 7.5)
-    
-    clean_title = _pdf_safe_text(report_title or "Business Plan Studio")
-    page_str = f"Pág. {current_page}" if total_pages <= 1 else f"Pág. {current_page} de {total_pages}"
-    left_str = f"{clean_title} · {PROJECTION_FOOTER_TAG}  |  {page_str}"
-    pdf.cell(content_w * 0.48, 4.0, left_str, align="L")
-    
-    link_url = "https://www.youtube.com/shorts/hdSugISiGcE"
-    right_str = "Business Plan Studio · powered by rentabilidadECUADOR"
-    
-    if dark_mode:
-        pdf.set_text_color(56, 189, 248)
-    else:
-        pdf.set_text_color(14, 116, 144)
-        
+    """Una sola firma por página, incluidas las páginas NIIF medidas en puntos."""
+    unit = (72 / 25.4) / pdf.k
+    left = max(7 * unit, pdf.l_margin)
+    right = pdf.w - max(7 * unit, pdf.r_margin)
+    width = right - left
+    cx, cy = pdf.w / 2, pdf.h / 2
+    with pdf.local_context(fill_opacity=.10):
+        pdf.set_text_color(*((216, 238, 255) if dark_mode else (16, 75, 133)))
+        pdf.set_font("Helvetica", "B", 36)
+        size = 36 * min(pdf.w * .91, pdf.h * 1.04) / pdf.get_string_width(BRAND_MARK)
+        pdf.set_font("Helvetica", "B", size)
+        with pdf.rotation(32, cx, cy):
+            pdf.text(cx - pdf.get_string_width(BRAND_MARK)/2, cy, BRAND_MARK)
+
+    y = pdf.h - 11.2 * unit
+    pdf.set_draw_color(*((73, 90, 110) if dark_mode else (186, 205, 223)))
+    pdf.set_line_width(.2 * unit)
+    pdf.line(left, y, right, y)
+    pdf.set_font("Helvetica", "B", 7.6)
+    pdf.set_text_color(*((224, 240, 255) if dark_mode else (10, 37, 70)))
+    pdf.text(left, y + 3.6 * unit, BRAND_CREDIT)
+    pdf.set_font("Helvetica", "", 7.4)
+    # Helvetica estándar usa WinAnsi para el guion largo (0x97).
+    pdf.text(left, y + 7.2 * unit, BRAND_DISCLAIMER.replace("—", "\x97"))
+    pdf.set_text_color(*((107, 213, 255) if dark_mode else (18, 93, 157)))
     pdf.set_font("Helvetica", "B", 7.5)
-    pdf.cell(content_w * 0.52, 4.0, right_str, align="R", link=link_url)
+    pdf.text(right - pdf.get_string_width(BRAND_MARK), y + 3.6 * unit, BRAND_MARK)
+    pdf.link(left, y + .4 * unit, width, 4 * unit, BRAND_URL)
+    pdf.set_font("Helvetica", "", 7.2)
+    pages = f"Pág. {current_page}" + (f" de {total_pages}" if total_pages > 1 else "")
+    label = f"{PROJECTION_FOOTER_TAG}  |  {pages}"
+    pdf.text(right - pdf.get_string_width(label), y + 7.2 * unit, label)
+
+
+class _StatementPDF(FPDF):
+    def footer(self):
+        _draw_pdf_footer(self, current_page=self.page_no())
 
 
 class BusinessPlanPDF(FPDF):
@@ -828,7 +926,7 @@ def create_onepager_report(
     slogan = str(onepager_config.get("slogan", ""))
 
     logo_path = str(onepager_config.get("logo_path", ""))
-    logo_drawn = _try_draw_image(pdf, logo_path, page_x + page_w - 46, page_y + 3, 40, 20)
+    logo_drawn = _try_draw_image(pdf, logo_path, page_x + page_w - 46, page_y + 2, 40, 10)
 
     header_text_w = page_w - (52 if logo_drawn else 48)
 
@@ -856,23 +954,6 @@ def create_onepager_report(
     pdf.set_text_color(210, 230, 245)
     pdf.cell(header_text_w, 3.8, _clean_excerpt(slogan if slogan else subheadline, 85))
 
-    if not logo_drawn:
-        # Badge de Sector en la esquina superior derecha
-        badge_w = 42.0
-        badge_x = page_x + page_w - badge_w - 4.0
-        pdf.set_draw_color(255, 255, 255)
-        pdf.set_fill_color(255, 255, 255)
-        pdf.rect(badge_x, page_y + 5, badge_w, 15, style="F")
-        pdf.set_xy(badge_x + 1, page_y + 6.5)
-        pdf.set_text_color(*theme["title"])
-        pdf.set_font("Helvetica", "B", 6.5)
-        pdf.cell(badge_w - 2, 3.2, "SECTOR / ENFOQUE", align="C")
-        pdf.set_xy(badge_x + 1, page_y + 10.5)
-        pdf.set_font("Helvetica", "B", 7.5)
-        pdf.set_text_color(*theme["frame"])
-        pdf.cell(badge_w - 2, 6.0, _clean_excerpt(theme_name, 22), align="C")
-
-    # -------------------------------------------------------------
     # 2. BANDA DE KPIS PRINCIPALES (Y: 38.5mm -> 55.5mm | Altura: 17mm)
     # -------------------------------------------------------------
     kpi_y = 38.5
@@ -1297,7 +1378,8 @@ def create_onepager_report(
         pdf.set_xy(right_x + padding + 3, card_contact_y + 14.2)
         pdf.cell(inner_w - 6, 3.2, _clean_excerpt("  |  ".join(line2_parts), 45))
 
-    _draw_pdf_logo_framed(pdf, x=page_x + page_w - 46.0, y=page_y + 4.5, w=42.0, h=16.0)
+    _draw_pdf_logo_framed(pdf, x=page_x + page_w - 46.0, y=page_y + (13 if logo_drawn else 4.5),
+                          w=42.0, h=11.0 if logo_drawn else 16.0)
 
     pdf.set_xy(right_x + padding + 3, card_contact_y + 19.5)
     pdf.set_font("Helvetica", "I", 5.6)
@@ -1416,6 +1498,7 @@ def create_investment_report_pdf(
     pdf.rect(0, 0, 297, 210, style="F")
     pdf.set_fill_color(0, 184, 148)
     pdf.rect(0, 0, 10, 210, style="F")
+    _draw_pdf_logo_framed(pdf, 242, 8, 48, 20)
 
     pdf.set_xy(22, 35)
     pdf.set_text_color(0, 184, 148)
@@ -2365,6 +2448,7 @@ def create_pdf_report_impl(
 ) -> bytes:
     """Genera un informe PDF completo y contable del plan de negocios (Anexo Financiero)."""
     pdf = BusinessPlanPDF(format="A4")
+    pdf.set_top_margin(22)
     pdf.set_auto_page_break(auto=True, margin=14)
     pdf.set_title(f"Plan de Negocios - {inputs.company_name}")
     pdf.add_page()
@@ -2586,6 +2670,7 @@ def build_ai_audit_pdf(company_name: str, audit_result: dict, assistant_name: st
             _draw_pdf_footer(self, f"Auditoría AI - {clean_comp}", self.page_no(), 1)
 
     pdf = AuditPDF(format="letter")
+    pdf.set_top_margin(22)
     pdf.set_auto_page_break(auto=True, margin=18)
     pdf.add_page()
     
@@ -3084,7 +3169,7 @@ def _draw_scvs_encabezado(
                 x=x0 + 3.0,
                 y=y0 + 2.0,
                 w=ancho_px * escala,
-                h=alto_px * escala,
+                h=alto_px * escala, link=BRAND_URL,
             )
         except Exception:
             pass
@@ -3143,7 +3228,7 @@ def create_scvs_eeff_pdf(
     fecha_junta = str(meta.get("fecha_junta", "") or "").strip() or SCVS_NO_DISPONIBLE
     anio = str(meta.get("anio", "") or "").strip()
 
-    pdf = FPDF(orientation="P", unit="pt", format="A4")
+    pdf = _StatementPDF(orientation="P", unit="pt", format="A4")
     pdf.set_margins(SCVS_MARGEN, SCVS_MARGEN, SCVS_MARGEN)
     pdf.set_auto_page_break(auto=False)
     pdf.set_title(f"{configuracion['titulo']} {anio or ''}".strip())
@@ -3166,7 +3251,8 @@ def create_scvs_eeff_pdf(
     pdf.add_page()
     pdf.set_text_color(*SCVS_AZUL)
     pdf.set_font("Helvetica", "", 6)
-    pdf.set_xy(SCVS_MARGEN, SCVS_MARGEN)
+    _draw_pdf_logo_framed(pdf, pdf.w - 120, 16, 98, 42)
+    pdf.set_xy(SCVS_MARGEN, 65)
     pdf.multi_cell(0, 8.0, _pdf_safe_text(SCVS_CIERRE_FIRMANTES), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(2.0)
     pdf.multi_cell(0, 8.0, _pdf_safe_text(SCVS_CIERRE_DATOS), new_x="LMARGIN", new_y="NEXT")
@@ -3194,12 +3280,8 @@ def create_niif_projection_excel(
     clasificacion_frame = pd.DataFrame(statements["clasificacion"])  # type: ignore[arg-type]
     notas_frame = pd.DataFrame({"Notas metodológicas": list(statements["avisos"])})  # type: ignore[arg-type]
 
-    output = BytesIO()
-    with pd.ExcelWriter(output, engine="openpyxl") as writer:
-        esf_frame.to_excel(writer, sheet_name="ESF", index=False)
-        eri_frame.to_excel(writer, sheet_name="ERI", index=False)
-        checks_frame.to_excel(writer, sheet_name="Cuadre", index=False)
-        clasificacion_frame.to_excel(writer, sheet_name="Clasificación", index=False)
-        notas_frame.to_excel(writer, sheet_name="Notas", index=False)
-        _apply_workbook_style(writer.book)
-    return output.getvalue()
+    return _excel_book([
+        ("ESF", [(None, esf_frame)]), ("ERI", [(None, eri_frame)]),
+        ("Cuadre", [(None, checks_frame)]), ("Clasificación", [(None, clasificacion_frame)]),
+        ("Notas", [(None, notas_frame)]),
+    ])

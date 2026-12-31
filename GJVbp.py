@@ -3,6 +3,7 @@ from __future__ import annotations
 from html import escape as escape_html
 import base64
 import hashlib
+import inspect
 import json
 import time
 import uuid
@@ -78,7 +79,7 @@ if not _compatible_engine(finance):
 
 def _reports_compatible(auditor, reports):
     return (callable(getattr(auditor, "montecarlo_sections", None))
-            and getattr(reports, "REPORT_API", None) == 2
+            and getattr(reports, "REPORT_API", None) == 3
             and getattr(reports, "ai_auditor", None) is auditor)
 
 
@@ -298,12 +299,56 @@ ONEPAGER_PRESETS = {
 EXAMPLE_FILE = Path(__file__).resolve().with_name("BusinessPlan_Ejemplo.json")
 
 
+_license_view = st.query_params.get("licencia") == "uso"
 st.set_page_config(
-    page_title="GJVcorp Business Plan",
+    page_title="Licencia de uso · dataPLAN" if _license_view else "GJVcorp Business Plan",
     page_icon="📘",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed" if _license_view else "expanded",
 )
+
+if _license_view:
+    st.html("""
+<style>
+.bp-license {background:#fff;color:#203550;margin:0 auto 30px;max-width:830px;border-radius:15px;overflow:hidden;padding:0 clamp(18px,4vw,44px) 28px;font:16px/1.6 "Segoe UI",sans-serif;overflow-wrap:anywhere}
+.bp-license .bp-license-top {background:linear-gradient(115deg,#0d4e91,#082947);color:white;padding:26px clamp(18px,4vw,44px);margin:0 calc(-1 * clamp(18px,4vw,44px)) 24px}
+.bp-license .bp-license-top span {color:#ffca63;font-weight:700}
+.bp-license h1 {font-size:clamp(22px,3vw,30px);line-height:1.2;color:white;padding:8px 0;margin:0}
+.bp-license h2 {color:#0a508a;font-size:18px;margin:24px 0 6px;padding:0;break-after:avoid}
+.bp-license a {color:#005ca8}
+.bp-license p,.bp-license li {color:inherit;font:inherit;margin:6px 0 12px}
+.bp-license .bp-license-top p {margin:2px 0 0}
+@media print {
+    .bp-license,.bp-license .bp-license-top {background:white;color:black;font-size:11pt}
+    .bp-license h1,.bp-license .bp-license-top span {color:black}
+    [data-testid="stHeader"],[data-testid="stToolbar"] {display:none}
+}
+</style>
+<article class="bp-license" lang="es">
+<div class="bp-license-top"><span>dataPLAN · GJVcorp</span>
+<h1>Términos y Condiciones de Uso — Licencia Freeware Propietaria</h1>
+<p><b>Última actualización:</b> Diciembre de 2026</p></div>
+<p><b>Titular de los derechos:</b> <strong>GJVcorp</strong> (Creado y desarrollado por <strong>Gabriel Jiménez Villavicencio</strong>)</p>
+<p><b>Plataforma oficial:</b> <a href="https://dataempresas.com/dataplan/" target="_blank" rel="noopener noreferrer">https://dataempresas.com/dataplan/</a></p>
+<p>El acceso y uso de la herramienta <strong>dataPLAN</strong> (en adelante, "la Plataforma") y de sus archivos, plantillas y reportes asociados son de carácter gratuito (<strong>Freeware</strong>) bajo los siguientes términos obligatorios:</p>
+<h2>1. Uso Permitido</h2>
+<p>Se concede al usuario una licencia gratuita, no exclusiva e intransferible para utilizar la Plataforma con fines personales, académicos, de emprendimiento o para la elaboración de planes de negocios propios o de sus clientes finales.</p>
+<h2>2. Atribución Obligatoria e Integridad de Marca</h2>
+<p>Como condición esencial para el uso gratuito de la Plataforma, el usuario acepta mantener intactos los créditos de autoría, enlaces, logotipos y marcas de agua generados automáticamente por el sistema en todos los entregables (archivos PDF, hojas de cálculo Excel, reportes impresos o digitales). <strong>No está permitido eliminar, ocultar, recortar ni alterar</strong> la mención a <strong>dataPLAN</strong>, <strong>GJVcorp</strong> o la dirección oficial de la plataforma en los documentos resultantes.</p>
+<h2>3. Prohibición de Reventa, Clonación e Ingeniería Inversa</h2>
+<p>El carácter gratuito de la herramienta no cede derechos de propiedad intelectual ni el código fuente. Queda estrictamente prohibido:</p>
+<ul>
+<li>Cobrar a terceros por el acceso directo o indirecto a la Plataforma o a sus plantillas originales.</li>
+<li>Copiar, clonar, redistribuir en otros sitios web o empaquetar esta herramienta dentro de otro software, curso pago o servicio comercial sin autorización previa y por escrito de <strong>GJVcorp</strong>.</li>
+<li>Realizar ingeniería inversa o alterar la lógica, fórmulas bloqueadas o estructura interna del sistema.</li>
+</ul>
+<h2>4. Acceso Directo Oficial</h2>
+<p>Para garantizar la integridad de los cálculos y versiones actualizadas, el acceso oficial a la herramienta se realiza exclusivamente a través de su portal web oficial.</p>
+<h2>5. Exención de Responsabilidad</h2>
+<p>Los cálculos, estructuras, proyecciones financieras e indicadores generados por <strong>dataPLAN</strong> tienen un carácter estrictamente referencial, educativo y de apoyo a la gestión. No constituyen asesoría financiera, tributaria, contable ni legal garantizada, ni aseguran la aprobación de créditos, inversiones o trámites ante terceros. <strong>GJVcorp</strong> y <strong>Gabriel Jiménez Villavicencio</strong> no se hacen responsables por decisiones comerciales o pérdidas derivadas del uso de los resultados sin la debida validación profesional.</p>
+</article>
+    """)
+    st.stop()
 
 CUSTOM_CSS = """
 <style>
@@ -319,108 +364,37 @@ CUSTOM_CSS = """
         padding-top: 3rem;
         padding-bottom: 2.5rem;
     }
-    .hero {
-        min-height: 184px;
-        padding: 1.55rem 1.8rem;
-        border-radius: 1.15rem;
-        background: linear-gradient(128deg, #1268c4 0%, #0b4a87 52%, #073665 100%);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        box-shadow: 0 14px 32px rgba(7, 54, 101, 0.17);
-        position: relative;
-        overflow: hidden;
-    }
-    .hero::after {
-        content: "";
-        position: absolute;
-        width: 230px;
-        height: 230px;
-        border-radius: 50%;
-        right: -75px;
-        top: -105px;
-        border: 38px solid rgba(255, 255, 255, 0.07);
-    }
-    .hero-kicker {
-        margin-bottom: 0.2rem;
-        display: flex;
-        align-items: baseline;
-        gap: 0.4rem;
-        text-transform: uppercase;
-    }
-    .hero-kicker .brand-title {
-        color: var(--gjv-gold);
-        font-size: 1.25rem;
-        font-weight: 900;
-        letter-spacing: .08em;
-    }
-    .hero-kicker .brand-sub {
-        color: rgba(226, 232, 240, 0.85);
-        font-size: .85rem;
-        font-weight: 600;
-        letter-spacing: .04em;
-    }
-    .hero h1 {
-        margin: .2rem 0 0;
-        font-size: clamp(1.8rem, 3vw, 2.65rem);
-        color: #ffffff;
-        letter-spacing: -.035em;
-    }
-    .hero p.hero-subtitle {
-        max-width: 100%;
-        margin: .35rem 0 1rem;
-        color: #e2e8f0;
-        font-size: .90rem;
-        font-weight: 500;
-        line-height: 1.35;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    .hero-tags {
-        display: flex;
-        flex-wrap: nowrap;
-        gap: 0.4rem;
-        margin-top: 0.2rem;
-        white-space: nowrap;
-    }
-    .hero-tags span {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.3rem;
-        padding: .32rem .65rem;
-        border-radius: 8px;
-        background: rgba(15, 23, 42, 0.45);
-        border: 1px solid rgba(56, 189, 248, 0.35);
-        color: #f8fafc;
-        font-size: .75rem;
-        font-weight: 600;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-        transition: all .2s ease-in-out;
-        cursor: default;
-    }
-    .hero-tags span:hover {
-        background: rgba(2, 132, 199, 0.35);
-        border-color: #38bdf8;
-        color: #ffffff;
-        transform: translateY(-2px);
-    }
-    .hero-powered {
-        position: absolute;
-        right: 1.6rem;
-        bottom: 1.05rem;
-        z-index: 2;
-        color: #d9ebff !important;
-        font-size: .69rem;
-        font-style: italic;
-        text-decoration: none !important;
-    }
-    .hero-powered strong {
-        margin-left: .18rem;
-        padding: .08rem .22rem;
-        border: 1px solid var(--gjv-gold);
-        border-radius: .18rem;
-        color: var(--gjv-gold);
-        font-style: normal;
-        font-weight: 800;
+    .bp-banner-container {container-type:inline-size}
+    .bp-banner {margin:auto;color:white;font:14px "Segoe UI",sans-serif;position:relative;overflow:hidden;border-radius:19px;background:radial-gradient(ellipse at top left,#135cac,transparent 78%),linear-gradient(120deg,#0b4380,#072547);border:1px solid #285c8f;padding:22px 28px}
+    .bp-banner a {color:inherit;text-decoration:none}
+    .bp-banner a:hover {text-decoration:underline}
+    .bp-banner nav, .bp-banner .bp-links, .bp-banner .tags {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .bp-banner nav {font-size:15px;font-weight:700}
+    .bp-banner nav b {color:#ffb638}
+    .bp-banner nav i {color:#85b5dc;font-style:normal;font-weight:400}
+    .bp-banner small {font-size:10.5px;letter-spacing:1.25px;text-transform:uppercase;color:#c3e6ff}
+    .bp-banner h1 {padding:0;color:white;font-size:36px;letter-spacing:-1.4px;margin:11px 0 4px;line-height:1.22}
+    .bp-banner p {margin:0 0 17px;line-height:1.52;color:#e2efff;max-width:570px;font-size:15px}
+    .bp-banner strong {color:#ffca63}
+    .bp-banner .bp-links {justify-content:space-between;gap:9px}
+    .bp-banner .bp-links a {color:#b7d4f3;font-size:11px}
+    .bp-banner .tags {gap:6px}
+    .bp-banner .tags span {font-weight:600;font-size:11.6px;border:1px solid #4982b766;background:#031e3a70;border-radius:7px;padding:5px 9px}
+    .bp-banner .bp-actions {position:absolute;right:28px;top:63px;display:grid;gap:6px;text-align:center}
+    .bp-banner .bp-license-link {color:#e3f1ff;font:500 12px/1.5 "Segoe UI",sans-serif;text-decoration:underline;text-underline-offset:3px}
+    .bp-banner .bp-license-link:hover {color:#ffcf73}
+    .bp-banner .cta {background:#ffae20;color:#081e35;padding:10px 15px;border-radius:8px;font-size:13px;font-weight:700}
+    .bp-banner .cta:hover {background:#ffce6a;text-decoration:none}
+    .bp-banner svg {position:absolute;right:0;top:0;pointer-events:none}
+    .bp-banner nav, .bp-banner .bp-links, .bp-banner h1, .bp-banner p {position:relative}
+    .bp-banner .cta {color:#081e35;text-decoration:none}
+    .bp-banner a:focus-visible,.bp-studio summary:focus-visible {outline:2px solid #ffbf57;outline-offset:3px}
+    @container (max-width:840px) {
+        .bp-banner .bp-actions {position:relative;display:grid;max-width:100%;width:fit-content;top:auto;right:auto;margin-bottom:15px}
+        .bp-banner {padding:19px}
+        .bp-banner h1 {font-size:29px}
+        .bp-banner small {width:100%}
+        .bp-banner nav i:last-of-type {display:none}
     }
     .brand-card {
         min-height: 184px;
@@ -586,6 +560,21 @@ CUSTOM_CSS = """
     .bp-studio .bp-metric:last-child .bp-fill {background:#65e7be}
     .bp-studio .bp-foot {border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:12px}
     .bp-studio .bp-foot img {width:100px;max-width:100%;background:white;padding:4px 8px;border-radius:7px;box-sizing:border-box}
+    .bp-studio .bp-name{margin:5px 0 10px;font-size:19px}
+    .bp-studio details{border-top:1px solid #304863;padding:9px 0}
+    .bp-studio summary{display:flex;align-items:center;gap:8px;font:600 13px "Segoe UI";cursor:pointer;min-height:24px;color:#76d9ff;list-style:none}
+    .bp-studio details+details summary{color:#75ebc9}
+    .bp-studio summary:after{flex:none;content:"";margin-left:auto;width:6px;height:6px;border:solid #92aecd;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+    .bp-studio details[open] summary:after{transform:rotate(225deg)}
+    .bp-studio details div{margin:6px 0 1px;font:400 12.5px/1.42 "Segoe UI";color:#d3e1f2}
+    .bp-studio .bp-counts{margin:6px 0 10px}
+    .bp-studio .bp-track{margin-top:3px}
+    .bp-studio .bp-status,.bp-studio .bp-foot{padding-top:9px}
+    .bp-studio summary svg {flex:none}
+    .bp-studio summary::-webkit-details-marker {display:none}
+    @media (hover:hover) and (pointer:fine) {
+        .bp-studio details:not([data-ready]):hover::details-content {content-visibility:visible}
+    }
 </style>
 """
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
@@ -595,28 +584,36 @@ BRAND_LOGO_DATA = base64.b64encode(
 
 hero_main, hero_brand = st.columns([3.5, 1.05], gap="medium")
 with hero_main:
-    st.markdown(
-        """
-        <div class="hero">
-            <div class="hero-kicker">
-                <span class="brand-title">GJVcorp toolBOX</span>
-                <span class="brand-sub">· Inteligencia Financiera & Estrategia Empresarial</span>
-            </div>
-            <h1>Business Plan Studio</h1>
-            <p class="hero-subtitle">Estructuración financiera multi-anual, simulación estocástica de riesgos y auditoría ejecutiva impulsada por Inteligencia Artificial.</p>
-            <div class="hero-tags">
-                <span>🤖 Auditoría AI</span>
-                <span>🎲 Simulación Montecarlo</span>
-                <span>📑 PDFs Inversionistas y Gestión</span>
-                <span>📊 Modelo Completo Excel</span>
-                <span>📈 Dashboard 3D</span>
-            </div>
-            <a class="hero-powered" href="https://www.youtube.com/shorts/hdSugISiGcE"
-               target="_blank" rel="noopener noreferrer">powered by <strong>rentabilidadECUADOR</strong></a>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    _banner = """
+<div class="bp-banner-container"><div class="bp-banner">
+<svg width="285" height="180" viewBox="0 0 285 180"><g fill="none" stroke="#6fc9ff" opacity=".16"><circle cx="237" cy="0" r="91" stroke-width="28"/><circle cx="237" cy="0" r="125"/><circle cx="237" cy="0" r="148"/></g><path d="M0 132L73 65 112 79 179 25 213 40 285 5" fill="none" stroke="#62cdfd" stroke-width="2" opacity=".24"/><g fill="#7ccdf9" opacity=".55"><circle cx="73" cy="65" r="3"/><circle cx="112" cy="79" r="3"/><circle cx="179" cy="25" r="3"/><circle cx="213" cy="40" r="3"/></g></svg>
+<nav><a target="_blank" rel="noopener noreferrer" href="https://dataempresas.com/">DataEmpresas</a><i>›</i><a target="_blank" rel="noopener noreferrer" href="https://dataempresas.com/dataplan/">Data<b>Plan</b></a><i> / </i><small>Planificación de negocios con IA</small></nav>
+<h1>Business Plan Studio</h1>
+<p><strong>Antes de invertir, haz los números.</strong> Calcula cuánto capital necesitas, compara escenarios y descubre bajo qué condiciones tu proyecto es viable.</p>
+<div class="bp-actions"><a class="cta" target="_blank" rel="noopener noreferrer" href="https://dataempresas.com/dataplan/#incluye">Qué incluye DataPlan　↗</a>
+<a class="bp-license-link" href="?licencia=uso" target="_blank" rel="noopener noreferrer">Licencia y términos de uso ↗</a></div>
+<div class="bp-links"><div class="tags"><span>Auditoría con IA</span><span>Montecarlo</span><span>EEFF NIIF</span><span>Informes PDF</span><span>Modelo Excel</span><span>Panel 3D</span></div><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/shorts/hdSugISiGcE">GJVcorp toolBOX · <b>rentabilidadECUADOR</b></a></div>
+</div></div>
+    """
+    if "unsafe_allow_javascript" in inspect.signature(st.html).parameters:
+        st.html(_banner + """
+<script>
+(() => {
+    for (const link of document.querySelectorAll('.bp-banner a[target="_blank"]:not([data-window])')) {
+        link.dataset.window = 'new';
+        link.addEventListener('click', event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+            const popup = window.open('about:blank', '_blank', 'popup=yes,width=1120,height=840,resizable=yes,scrollbars=yes');
+            if (!popup) return;
+            popup.opener = null;
+            popup.location.replace(link.href);
+            event.preventDefault();
+        });
+    }
+})();
+</script>""", unsafe_allow_javascript=True)
+    else:
+        st.html(_banner)
 with hero_brand:
     st.markdown(
         f"""
@@ -1877,16 +1874,48 @@ with st.sidebar:
             f'<span class="bp-total"> / {_total}</span></div>'
             f'<div class="bp-track" aria-hidden="true"><div class="bp-fill" style="width:{_pct:.2f}%"></div></div></div>'
         )
-    st.markdown(
-        f"""<div class="bp-studio" aria-label="{APP_NAME}">
+    _studio_card = f"""<div class="bp-studio" aria-label="{APP_NAME}">
         <div class="bp-head"><span class="bp-maker">GJVcorp</span><span class="bp-release">{APP_VERSION_LABEL}</span></div>
         <div class="bp-name">Business Plan Studio</div>
+        <details><summary><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2 20h20M2 16C8 16 7 4 12 4s4 12 10 12M12 9v2m0 3v2"/></svg>Simulación Montecarlo</summary><div>Ponemos a prueba la viabilidad financiera de tu proyecto bajo miles de escenarios de riesgo y auditamos los resultados con IA.</div></details>
+        <details><summary><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9z"/></svg>Inteligencia Artificial</summary><div>Integramos IA en las distintas etapas del proceso para que cuentes con un analista de negocios experto que audita tu plan, evalúa su redacción y proyecciones financieras, e identifica riesgos y oportunidades de mejora.</div></details>
         <div class="bp-status">IA gratuita<span class="bp-signal{'' if _modelos_ok else ' off'}">{'Disponible' if _modelos_ok else 'Solo local'}</span></div>
         <div class="bp-counts">{''.join(_metrics)}</div>
         <div class="bp-foot">Tecnología de<img src="data:image/png;base64,{BRAND_LOGO_DATA}" alt="Rentabilidad Ecuador"></div>
-        </div>""",
-        unsafe_allow_html=True,
-    )
+        </div>"""
+    # Solo contenido propio de la tarjeta. Los planes y respuestas de IA no se interpolan.
+    if "unsafe_allow_javascript" in inspect.signature(st.html).parameters:
+        st.html(_studio_card + """
+<script>
+(() => {
+    for (const panel of document.querySelectorAll('.bp-studio details:not([data-ready])')) {
+        const label = panel.querySelector('summary');
+        panel.dataset.ready = '1';
+        let preview = false;
+        label.addEventListener('pointerenter', event => {
+            if (event.pointerType !== 'mouse' || panel.open) return;
+            preview = true;
+            panel.open = true;
+        });
+        panel.addEventListener('pointerleave', () => {
+            if (preview) panel.open = false;
+            preview = false;
+        });
+        label.addEventListener('click', event => {
+            if (preview) event.preventDefault();
+            preview = false;
+        });
+        panel.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                preview = false;
+                panel.open = false;
+            }
+        });
+    }
+})();
+</script>""", unsafe_allow_javascript=True)
+    else:
+        st.html(_studio_card)
     with st.expander("Límites y cuota de IA", expanded=False):
         _cuota = ai_providers.quota_snapshot(st.session_state.get("ai_usuario", ""))
         st.caption(
